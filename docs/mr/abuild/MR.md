@@ -50,9 +50,11 @@ code built this way; this is the case I have a reproducer for.
 |---------------------------------|-----------------------|
 | `-Os -fstack-clash-protection`  | yes (Alpine default)  |
 | `-Os`                           | no                    |
-| `-O2 -fstack-clash-protection`  | no                    |
+| `-O2 -fstack-clash-protection`  | no (but Debian's `-O2 -fstack-protector-strong -fstack-clash-protection` crashes, see below) |
 
-Both are needed.  Reproducer: build `b__gprbuild.adb` (from `gnatbind -x
+Not specific to Alpine or `-Os`: Debian sid armhf (GCC 15.3.0-4, glibc) crashes the same way with its own
+flags (`-O2 -fstack-protector-strong -fstack-clash-protection`) and works without
+the stack-clash flag.  Reproducer: build `b__gprbuild.adb` (from `gnatbind -x
 gprbuild-main.ali`) with `gcc -c -S` and the two variants, then
 `grep 'r7, #-'` in the assembly.  The binder source and the full write-up
 are in [link to where the report is published].

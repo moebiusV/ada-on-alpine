@@ -104,6 +104,8 @@ Variants of the same file (same compiler, same source):
     -Os -fstack-clash-protection   below-sp store/load: yes   <- Alpine default
     -Os                            no  (the -1 stays in r7)
     -O2 -fstack-clash-protection   no  (no sub sp / r7 frame in adainit)
+                                   BUT see "Reproduced on Debian": with
+                                   -O2 -fstack-protector-strong added it crashes
 
 So the combination of -Os and -fstack-clash-protection is needed.  The
 Alpine disassembly of the installed executable shows the same instructions
@@ -140,7 +142,8 @@ Ada code (testing/gprbuild/APKBUILD, in _bootstrap()):
 
     [ "$CARCH" = armv7 ] && CFLAGS=$(echo "$CFLAGS" | sed 's/-fstack-clash-protection//')
 
--O2 instead of -Os with the protection enabled is another option.
+(-O2 instead of -Os is NOT a safe alternative: Debian's -O2 build with the
+flag crashes, see "Reproduced on Debian" below.)
 
 
 Prior art (searched 2026-10-08)
