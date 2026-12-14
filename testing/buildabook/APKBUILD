@@ -1,8 +1,8 @@
 # Maintainer: David Walther <david@clearbrookdistillery.com>
 pkgname=buildabook
-pkgver=0.1.0_git20261023
+pkgver=0.1.0_git20261126
 pkgrel=0
-_commit="96160fb5e8c83761cefaccd3536ac73161519858"
+_commit="a1651401f3ca05aa1c18b71d7e1c0055c11d43c9"
 pkgdesc="Build tool for long manuscripts: outline + chapter sources -> Typst book"
 url="https://github.com/moebiusV/buildabook"
 # Needs hbnf at build time, which is only built where GNAT has 128-bit
@@ -24,7 +24,7 @@ check() {
 	./tests/tests
 
 	# The checked-in parsers must be what the installed hbnf generates from
-	# the grammars (regen.sh needs hbnf main of 2026-10-22 or later).
+	# the grammars (regen.sh needs hbnf main of 2026-11-14 or later).
 	cp -r src "$srcdir"/src.checked-in
 	sh grammars/regen.sh
 	diff -r "$srcdir"/src.checked-in src
@@ -35,4 +35,4 @@ package() {
 	install -Dm644 man/buildabook.1 "$pkgdir"/usr/share/man/man1/buildabook.1
 	gzip -9 "$pkgdir"/usr/share/man/man1/buildabook.1
 }
-sha512sums="2950775cb16c6b209a43dfac632f4093f357a90248b14dbf650c85cbbe3b66cb71a7d6973e87640c74050bc56d226414ccf53ade5c3ee8adf90f07c67f470053  buildabook-96160fb5e8c83761cefaccd3536ac73161519858.tar.gz"
+sha512sums="c7c5883bc898ba086ffedb6585acde8dcde353a9cb77a3e562416d14e600ea8d4c2d9d6e23351239e3af99a1999b43e24060235b76c047734f2dbd44240a9014  buildabook-a1651401f3ca05aa1c18b71d7e1c0055c11d43c9.tar.gz"
