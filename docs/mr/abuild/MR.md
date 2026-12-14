@@ -1,3 +1,6 @@
+ON HOLD 2026-12-14: Sertonix (IRC 20:32) does not want the flag dropped in abuild; asks for a GCC issue/patch
+first, else per-APKBUILD exclusion.  Do not post.  Kept for reference and for the GCC report.
+
 Target: gitlab.alpinelinux.org/alpine/abuild, from moebius/abuild branch
 stack-clash-32bit-arm (one commit on 3.19.0_rc1).  NOT POSTED.
 Before posting: fill in the [bracketed] items.  The "make check" line is
