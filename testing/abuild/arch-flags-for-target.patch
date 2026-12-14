@@ -1,4 +1,4 @@
-From b941f92a5445746d6c7d40d76e38680bd6ad66d8 Mon Sep 17 00:00:00 2001
+From dd15b43bdabfdbfcedb7a9459b5b8971b97be65a Mon Sep 17 00:00:00 2001
 From: David Walther <tederific@gmail.com>
 Date: Tue, 13 Oct 2026 15:57:46 -0700
 Subject: [PATCH 2/2] Add architecture specific defaults: default-$CARCH.conf
@@ -33,7 +33,7 @@ alone.
  create mode 100644 default-x86_64.conf
 
 diff --git a/Makefile b/Makefile
-index 57329a1..669f9cc 100644
+index 9df02e2..65f97e5 100644
 --- a/Makefile
 +++ b/Makefile
 @@ -14,6 +14,7 @@ SCRIPTS		:= abuild abuild-keygen abuild-sign newapkbuild \

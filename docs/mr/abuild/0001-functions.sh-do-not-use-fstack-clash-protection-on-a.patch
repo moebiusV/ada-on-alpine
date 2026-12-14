@@ -1,4 +1,4 @@
-From adeb3be49877e5b16a9ad72328d5fd1ff878f084 Mon Sep 17 00:00:00 2001
+From f63d458550da112cebf154deed277fe298174a6a Mon Sep 17 00:00:00 2001
 From: David Walther <tederific@gmail.com>
 Date: Tue, 13 Oct 2026 15:48:15 -0700
 Subject: [PATCH 1/2] functions.sh: do not use -fstack-clash-protection on
