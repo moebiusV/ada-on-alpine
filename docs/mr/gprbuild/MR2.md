@@ -31,15 +31,14 @@ bugs, not for gprbuild:
    adainit, and every Ada program dies at start-up with STORAGE_ERROR.
    This is GCC PR rtl-optimization/120424 (same bug as PR target/118164),
    fixed on trunk (GCC 16) and not on releases/gcc-15. I will re-enable
-   both as soon as main/gcc has the fix. (gprbuild-25.0.0 is also
-   unusable there: it is built by the same compiler.)
+   both as soon as main/gcc has the fix.
 2. x86: check() only runs `gprbuild --version` and returns. On 32-bit
    musl the GNAT runtime calls the 32-bit time entry points with a 64-bit
    time_t, so gprconfig, which gprbuild runs, never exits. The fix is a
    main/gcc patch (GNAT time64 on musl; MR !NNNN). Until it is in, the
    full smoke test cannot run on x86.
 
-Tested: apkbuild-lint is clean. `abuild -r` passes on x86_64, x86,
+Tested: apkbuild-lint is clean [re-run after the arch change]. `abuild -r` passes on x86_64, x86,
 aarch64, ppc64le, s390x, riscv64 and loongarch64, natively (x86_64 and x86
 on an x86_64 host, the others under QEMU user mode), in clean alpine:edge
 containers against the stock gcc-gnat 15.2.0-r9 and abuild 3.19.0_rc1-r0
