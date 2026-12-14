@@ -1,10 +1,15 @@
 # main/gcc: GNAT runtime fixes: time64 on 32-bit musl, shared strings on s390x and riscv64
 
-Target: alpine/aports, `main/gcc` (15.2.0-r9 -> r10).  NOT POSTED.  Files to
-add to the aport are in `aports-main-gcc/`: the three patches and the `APKBUILD`
-change (pkgrel 9 -> 10, three `source=` lines, three checksums).  Verified:
-all 48 patches of the aport (Alpine's 45 and these three, in `source=` order)
-apply to the gcc-15.2.0 tarball with no rejects.
+Target: alpine/aports, `main/gcc` (15.2.0-r9 -> r10).  NOT POSTED.  The branch
+is `gcc-gnat-time64` in ~/claude/aports-gprbuild: two commits on master
+7aad56de (2026-12-14), first 0044 and 0045 (the 32-bit musl time fix, pkgrel
+9 -> 10), then 0046 (shared Unbounded strings on s390x and riscv64).  The
+three patches and the final `APKBUILD` are also in `aports-main-gcc/`.
+Re-verified 2026-12-14 against current master and edge (gcc-gnat 15.2.0-r9
+on all nine architectures): the 48 patches of the `source=` list (Alpine's
+45 and these three) apply to the gcc-15.2.0 tarball, whose sha512 matches the
+aport, with no rejects, and the three checksums match the files.  If the
+reviewer prefers, 0046 can be its own MR; it is independent of the other two.
 
 Suggested commit message:
 
@@ -107,7 +112,7 @@ Suggested commit message:
   the old libgnat there must be rebuilt.  The only packages in Alpine edge's
   repositories that depend on libgnat on those architectures are gcc-gnat and
   testing/gprbuild (checked against the APKINDEX of main, community and
-  testing on 2026-10-19); the pkgrel bump rebuilds the former, and gprbuild
+  testing on 2026-10-19 and again on 2026-12-14); the pkgrel bump rebuilds the former, and gprbuild
   needs a rebuild.
 * Only x86 has been built natively as a real gcc package; armv7, armhf, s390x
   and riscv64 were cross-built from the aport (see Evidence), the other
