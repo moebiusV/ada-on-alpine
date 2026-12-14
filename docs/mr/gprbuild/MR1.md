@@ -10,7 +10,7 @@ Nothing else changes.
 
 Why: Ian added the package in February 2020 and has not touched it
 since; every later change was made by other people. I emailed him at
-ian@iandouglasscott.com offering to take it over [DATE OF THE EMAIL]
+ian@iandouglasscott.com offering to take it over on 2026-10-05
 and have had no reply.
 
 I raised it in #alpine-devel on 2026-10-31 (08:09 UTC) and asked whether
