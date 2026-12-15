@@ -1,0 +1,42 @@
+From d013114ebe642411ac7276a6c625dc3f770ae661 Mon Sep 17 00:00:00 2001
+From: David Walther <david@clearbrookdistillery.com>
+Date: Mon, 14 Dec 2026 19:31:30 -0700
+Subject: [PATCH] sqlite: do not finalize the statements of virtual tables when
+ closing
+
+Builder.Close passed Finalize_Prepared_Statements => True, and Gnade.Close
+then finalizes every statement sqlite3_next_stmt lists, including those a
+virtual-table module (FTS5, ...) prepared for itself and finalizes again when
+the table is disconnected as the connection closes: a double sqlite3_finalize,
+which crashes (SIGSEGV) as soon as an FTS5 table exists on the connection.
+
+GNATCOLL's own statements are finalized by their owners; sqlite3_close_v2
+defers the deallocation until the rest are gone and lets the modules clean up
+their own.  Pass Finalize_Prepared_Statements => False.  A statement that
+GNATCOLL leaked keeps a zombie connection until process exit, which is
+harmless next to a crash.
+---
+ sqlite/gnatcoll-sql-sqlite-builder.adb | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/sqlite/gnatcoll-sql-sqlite-builder.adb b/sqlite/gnatcoll-sql-sqlite-builder.adb
+index 175f8a9..1958f04 100644
+--- a/sqlite/gnatcoll-sql-sqlite-builder.adb
++++ b/sqlite/gnatcoll-sql-sqlite-builder.adb
+@@ -352,7 +352,12 @@ package body GNATCOLL.SQL.Sqlite.Builder is
+    begin
+       Trace (Me, "Closing connection to sqlite");
+       Mark_As_Closed (Connection, Closed => True);
+-      Close (Connection.DB, Finalize_Prepared_Statements => True);
++      --  Do not finalize "all" the statements SQLite lists for the connection:
++      --  that includes the ones its virtual tables (FTS5, ...) own and
++      --  finalize themselves when the table is disconnected, so finalizing
++      --  them here is a double free.  GNATCOLL's own statements were
++      --  finalized by their owners; sqlite3_close_v2 deals with the rest.
++      Close (Connection.DB, Finalize_Prepared_Statements => False);
+       Connection.DB := No_Database;
+    end Close;
+ 
+-- 
+2.47.3
+
