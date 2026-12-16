@@ -56,9 +56,10 @@ What the wrong flags do: on a target whose linker lacks the option, a warning
 and not a failure: "warning: -z pack-relative-relocs ignored" (GNU ld 2.45.1,
 armv7-alpine-linux-musleabihf, a link of an empty object: rc 0).  -fno-plt:
 the 2021 RFC that introduced it (see Prior art) says it is silently ignored on
-arm32, mips64, s390x, riscv64 and ppc64le and that it bloats the code
-substantially on aarch64, so the stray flag matters on aarch64 and is
-harmless-but-wrong elsewhere (not measured here).
+arm32, mips64, s390x, riscv64 and ppc64le and that it bloats the code on
+aarch64.  Measured with gcc 15.2.0 on each architecture (table below): it
+changes the code on aarch64, loongarch64, ppc64le and riscv64 as well, so the
+stray flag is harmless only on armv7, armhf and s390x.
 
 
 The fix (docs patch in this directory)
@@ -124,10 +125,53 @@ Not established
   * How often anyone cross-builds with abuild and sees this; the wrong flags
     were shown from the installed package and functions.sh, not in a real
     cross build of a package.
-  * Whether -fno-plt hurts a non-x86 target in practice (the 2021 RFC and the
-    aport say it bloats aarch64 code and is ignored on the other 32/64-bit
-    targets; not measured here).
+  * How much -fno-plt costs a non-x86 target in practice (it changes the code
+    on aarch64, loongarch64, ppc64le and riscv64, measured only as lines of
+    assembly of one function).
   * The patch changes which files abuild installs (default-*.conf); anything
     that copies default.conf alone (a custom ABUILD_DEFCONF in another
     directory) must have the default-*.conf files next to it: readconfig looks
     in the directory of ABUILD_DEFCONF.
+
+Per-architecture check (2026-12-16, Alpine edge, gcc 15.2.0, binutils 2.45.1)
+-----------------------------------------------------------------------------
+Run natively (QEMU) in a container of each of the nine architectures; the
+script is archflags/host.sh of the research tree, the results are in
+archflags/results/hosts.log.  "Wanted" is what the stock abuild package of the
+target architecture itself carries (downloaded from the Alpine mirror for each
+of the nine; see the first table).  The test sources functions.sh with
+CBUILD = the machine, CHOST = each target, and reads the flags it exports:
+
+  arch         stock default.conf      does -fno-plt change     does ld.bfd act on
+               (native package)        the gcc 15 output?       -z pack-relative-relocs?
+  x86_64       -fno-plt + relr         yes (smaller code)       yes (.relr.dyn made)
+  x86          relr                    yes (smaller code)       yes
+  aarch64      relr                    yes (larger code)        yes
+  loongarch64  relr                    yes (larger code)        yes
+  ppc64le      relr                    yes (larger code)        yes
+  riscv64      neither                 yes (larger code)        no ("ignored")
+  armv7        neither                 no                       no ("ignored")
+  armhf        neither                 no                       no ("ignored")
+  s390x        neither                 no                       no ("ignored")
+
+  * The relr list of the aport (aarch64, loongarch64, x86, x86_64, ppc64le) is
+    exactly the set of architectures whose linker acts on the option.
+  * -fno-plt is given to x86_64 only.  It changes the code of six of the nine
+    architectures (the size is the line count of one small test function's
+    assembly, a crude measure); on four of them (aarch64, loongarch64, ppc64le,
+    riscv64) the code is larger.  So the stray flag of a cross build from x86_64
+    is not harmless on those targets, as the 2021 RFC, written for older
+    compilers, had it; it is on armv7, armhf and s390x.  (Whether x86, which also
+    gains from it, should get it is the aport's choice and not changed here.)
+  * Results, 9 build machines x 9 targets = 81 cases:
+      stock abuild    33 give the target's flags, 48 give the build machine's
+      patched abuild  81 give the target's flags (0 differ)
+    Only the pairs where build and target happen to share a flag set were
+    right with the stock one (for example aarch64 building for ppc64le).
+  * A cross compiler (CHOST = CBUILD, CTARGET another architecture) gets the
+    flags of the machine it runs on, on all nine: correct, since it is built
+    for that machine.
+  * What this does not cover: a full package build on each build machine (only
+    the x86_64 -> armv7 build of main/tree was done), and compiler defaults
+    such as -march and the float ABI, which come from the cross gcc itself
+    (the gcc aport, per target), not from abuild.

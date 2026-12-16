@@ -56,8 +56,10 @@ Evidence (Alpine edge, 2026-12-15)
   neither list.  The issue is about something else (isl linking without
   -lgmp), and the flags were not discussed.  The 2021 RFC that introduced
   -fno-plt (alpine-devel) says it bloats aarch64 code and is silently ignored
-  on arm32, riscv64, s390x, ppc64le and mips64; a linker without the relr
-  option prints "-z pack-relative-relocs ignored" and goes on.
+  on arm32, riscv64, s390x, ppc64le and mips64.  With gcc 15.2.0 it does
+  change the code on aarch64, loongarch64, ppc64le and riscv64 too (below); a
+  linker without the relr option prints "-z pack-relative-relocs ignored" and
+  goes on.
 
   The fix, this MR built with abuild -r in a clean Alpine edge x86_64
   container: both patches apply to the 3.19.0_rc1 tarball (checksums match),
@@ -87,6 +89,18 @@ Not done / caveats
   * No earlier report or patch exists in alpine/abuild, alpine/aports or the
     mailing lists (searched 2026-12-15; see the prior-art section of
     docs/bugs/abuild-arch-default-conf/report.txt).  It is not reported yet.
+  * All nine architectures (2026-12-16, natively under QEMU, 9 build machines
+    x 9 targets): the flags abuild exports for a target match what that
+    target's own stock abuild package carries in 81 of 81 cases; the stock
+    abuild matches in 33 and gives the build machine's flags in the other 48.
+    The relr list (aarch64, loongarch64, x86, x86_64, ppc64le) is exactly
+    where ld.bfd acts on the option (.relr.dyn made); on riscv64, armv7,
+    armhf and s390x it prints "ignored".  -fno-plt changes the code of six
+    architectures with gcc 15.2.0 (smaller on x86_64 and x86, larger on
+    aarch64, loongarch64, ppc64le, riscv64) and nothing on armv7, armhf and
+    s390x, so the stray flag of a cross build from x86_64 is not harmless on
+    four targets.  Table and method: docs/bugs/abuild-arch-default-conf/
+    report.txt.
   * Real cross build (2026-12-16): main/tree 2.3.2 for armv7 on x86_64,
     CBUILD=x86_64 CHOST=armv7, abuild -d, a cross gcc 15.2.0 and an armv7 musl
     sysroot.  Stock abuild r1: -fno-plt on 14 compile lines, and
