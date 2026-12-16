@@ -40,7 +40,7 @@ What it changes
 
 Nothing else.  0001 is the existing patch of the aport, unchanged.
 
-Evidence (Alpine edge, 2026-12-15)
+Evidence (Alpine edge, 2026-12-15 and 2026-12-16)
 
   The bug, from the packages in the repository (abuild 3.19.0_rc1-r1):
     the x86_64 package's default.conf has -fno-plt and pack-relative-relocs,
