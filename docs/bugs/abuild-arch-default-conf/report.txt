@@ -1,0 +1,133 @@
+Title
+-----
+abuild: the per-architecture default flags (-fno-plt on x86_64, -z
+pack-relative-relocs on five architectures) are chosen by the architecture the
+abuild PACKAGE was built on, not the one a package is being built for, so a
+cross build gets the build machine's flags (abuild 3.19.0_rc1, Alpine edge)
+
+Status (2026-12-15): not reported; no earlier report found (see Prior art).  Patch and test written and passing on a
+branch of abuild; nothing posted, filed or mailed.  This is the only abuild
+change that is still wanted; the stack-clash change for abuild was dropped
+(docs/mr/abuild/MR.md).
+
+
+Summary
+-------
+abuild's default.conf has no architecture specific flags.  Alpine's main/abuild
+aport adds two blocks to /usr/share/abuild/default.conf in package(), by a
+`case "$CARCH"` that runs when the PACKAGE is built:
+
+  * aarch64, loongarch64, x86*, ppc64le: LDFLAGS (and RUSTFLAGS) get
+    -Wl,-z,pack-relative-relocs ("binutils only supports it here");
+  * x86_64: CFLAGS and CXXFLAGS get -fno-plt (the aport's own comment: "this is
+    x86-exclusive. on other architectures, this is pretty much always bad").
+
+abuild is arch="all", so every architecture has its own package with its own
+default.conf, and the choice is fixed when that package is built.  What the flags
+should follow is the architecture a package is built FOR (CHOST/CARCH, known
+only after abuild has read its configuration).  They follow the architecture of
+the machine that runs abuild instead.  With CBUILD != CHOST, that is a different
+architecture, and the build gets the wrong flags in both directions:
+
+  * abuild from the x86_64 package building for armv7 or aarch64 gets -fno-plt
+    (wrong: x86 only) and pack-relative-relocs (wrong for armv7, which the
+    aport excludes);
+  * abuild from the aarch64 or armv7 package building for x86_64 gets
+    neither -fno-plt nor, on armv7, pack-relative-relocs: the x86_64 build
+    silently loses its flags.
+
+
+Evidence (2026-12-15, Alpine edge, abuild 3.19.0_rc1-r1)
+--------------------------------------------------------
+default.conf of the installed packages (tools: repro.sh):
+
+  x86_64 package   has pack-relative-relocs (LDFLAGS, RUSTFLAGS) and -fno-plt
+  aarch64 package  has pack-relative-relocs only
+  armv7 package    has neither
+
+An x86_64 abuild, configuration files and environment empty, flags as the build
+for the architecture CHOST gets them (the sysroot prefix is abuild's own):
+
+  CHOST=x86_64   CFLAGS ... -fno-plt            LDFLAGS ... -z,pack-relative-relocs   (right)
+  CHOST=aarch64  CFLAGS ... -fno-plt            LDFLAGS ... -z,pack-relative-relocs   (-fno-plt wrong)
+  CHOST=armv7    CFLAGS ... -fno-plt            LDFLAGS ... -z,pack-relative-relocs   (both wrong)
+
+What the wrong flags do: on a target whose linker lacks the option, a warning
+and not a failure: "warning: -z pack-relative-relocs ignored" (GNU ld 2.45.1,
+armv7-alpine-linux-musleabihf, a link of an empty object: rc 0).  -fno-plt:
+the 2021 RFC that introduced it (see Prior art) says it is silently ignored on
+arm32, mips64, s390x, riscv64 and ppc64le and that it bloats the code
+substantially on aarch64, so the stray flag matters on aarch64 and is
+harmless-but-wrong elsewhere (not measured here).
+
+
+The fix (docs patch in this directory)
+--------------------------------------
+Keep the flags in default-$CARCH.conf files installed next to default.conf, and
+have readconfig() read the one of the architecture being built for, once CARCH
+is known.  default.conf is untouched.  As with default.conf, flags that a
+configuration file or the environment set are left alone (the file is read, and
+the old value is put back when the variable was changed before).  Files:
+default-x86_64.conf (-fno-plt and the relr include), default-pack-relative-
+relocs.conf (shared), default-{aarch64,loongarch64,ppc64le,x86}.conf (include
+the shared one), Makefile (installs default-*.conf), functions.sh.in,
+tests/functions_test (new test funcs_check_arch_flags: nine architectures, and
+the user-set cases).  Native builds get exactly the same flags as before.
+
+make check: 112/112 passed with the patch on abuild 3.19.0_rc1 alone, built as the
+main/abuild aport (abuild -r, clean Alpine edge x86_64 container, 2026-12-15;
+the new test is funcs_check_arch_flags).  The built package gives each target
+only its own flags (table in docs/mr/abuild/MR.txt).  A real cross build of main/tree for
+armv7 (2026-12-16) shows the effect: the stock abuild passes -fno-plt and
+-z pack-relative-relocs (ld: "ignored"), the patched one neither, and the two
+binaries are byte-identical (details in docs/mr/abuild/MR.txt).  The patch in this
+directory is that standalone one (an earlier copy depended on the dropped
+stack-clash change).
+
+Follow-up in the aport (not done here): main/abuild's package() would drop its
+two `case "$CARCH"` blocks, since the files now come with abuild.
+
+
+Prior art (searched 2026-12-15)
+-------------------------------
+No report of this bug, and no patch or mail about it, was found.
+  * Alpine GitLab, REST API search of issues and merge requests of alpine/abuild
+    and alpine/aports (fno-plt, pack-relative-relocs, default.conf, CARCH, cross,
+    architecture, "main/abuild"): nothing in alpine/abuild about these flags (its
+    default.conf merge requests are about other flags; its cross-compilation
+    issues, #10148, #10173, #10182, #10185, do not mention them).  The aports
+    hits for -fno-plt and pack-relative-relocs are build logs of unrelated
+    packages.
+  * One comment shows the symptom without recognising it: alpine/aports issue
+    #15652 "Failed to bootstrap.sh aarch64" (open, 2024-01-08), comment by
+    Lindsay Zhou, 2024-01-14, "cross-building to riscv64": the compiler command
+    line is  riscv64-alpine-linux-musl-gcc --sysroot=... -Os
+    -fstack-clash-protection ... -fno-plt ... -Wl,-z -Wl,pack-relative-relocs.
+    riscv64 is in neither of the aport's lists, so both flags came from the
+    build machine.  The issue's own failure (isl linking without -lgmp) is a
+    different problem; the flags were not discussed.  The original post shows
+    "-z pack-relative-relocs ignored" warnings during the same bootstrap.
+    (The comments needed the web page: the API gives 401 for notes.)
+  * Mailing lists, lists.alpinelinux.org (search): alpine-devel has nothing for
+    pack-relative-relocs or "cross default.conf", and one thread for -fno-plt:
+    "[RFC] Enable -fno-plt for x86 and x86_64" (Alex Xu, 2021-08), the origin of
+    the flag.  It argues the x86 case and says nothing about cross builds.
+    alpine-aports (patches): nothing for either flag.
+  * abuild's and the aport's git history (the aports clone is shallow): the flags
+    first appear in the aport's package(); nothing in abuild before this patch.
+Saved with the evidence: ada-scratch/abuild-prior-art/ (API results, the saved
+pages).  Not searched: Alpine's IRC logs, GitHub mirrors, other distributions
+(they do not use abuild).
+
+Not established
+---------------
+  * How often anyone cross-builds with abuild and sees this; the wrong flags
+    were shown from the installed package and functions.sh, not in a real
+    cross build of a package.
+  * Whether -fno-plt hurts a non-x86 target in practice (the 2021 RFC and the
+    aport say it bloats aarch64 code and is ignored on the other 32/64-bit
+    targets; not measured here).
+  * The patch changes which files abuild installs (default-*.conf); anything
+    that copies default.conf alone (a custom ABUILD_DEFCONF in another
+    directory) must have the default-*.conf files next to it: readconfig looks
+    in the directory of ABUILD_DEFCONF.

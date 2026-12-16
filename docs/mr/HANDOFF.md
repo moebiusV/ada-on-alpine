@@ -66,7 +66,7 @@ self-contained (no dependency on the unmerged gcc fix).
 |----|-------|---------------|-------|
 | 1 gprbuild maintainer | alpine/aports | ~/claude/aports-gprbuild, `gprbuild-maintainer` (26ebcbd3) | ready; lint clean; abuild -r x86_64 ok; text docs/mr/gprbuild/MR1.md; email date filled (2026-10-05) |
 | 2 gprbuild 26.0.0 | alpine/aports | same clone, `gprbuild-26` (35fefc24, on top of 1) | x86 built (rc=0); armv7 running; armhf queued; x86_64 and the 5 other arches not yet run |
-| abuild (ON HOLD, see update) | alpine/abuild | ~/claude/aports-abuild, `stack-clash-32bit-arm` (1f73f48, one commit on 3.19.0_rc1) | text docs/mr/abuild/MR.md; placeholders below; Sertonix (maintainer of main/abuild) said ok on IRC; second change on `arch-default-conf` only if he wants it |
+| abuild (DROPPED 2026-12-15, the author: withdrawn unless abuild has a real bug; see abuild/MR.md) | alpine/abuild | ~/claude/aports-abuild, `stack-clash-32bit-arm` (1f73f48, one commit on 3.19.0_rc1) | text docs/mr/abuild/MR.md; placeholders below; Sertonix (maintainer of main/abuild) said ok on IRC; second change on `arch-default-conf` only if he wants it |
 | gcc | alpine/aports main/gcc | same aports clone, `gcc-gnat-time64` (e89e87a0, two commits: 0044+0045, then 0046) | ready; 48 patches apply to gcc-15.2.0; lint = same 45 findings as master (none ours); text docs/mr/main-gcc/MR.md |
 
 Checked 2026-12-14: aports master 7aad56de, abuild master = 3.19.0_rc1, edge gcc 15.2.0-r9 and

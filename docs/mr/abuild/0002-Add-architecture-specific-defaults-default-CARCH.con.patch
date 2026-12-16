@@ -1,7 +1,7 @@
 From dd15b43bdabfdbfcedb7a9459b5b8971b97be65a Mon Sep 17 00:00:00 2001
 From: David Walther <tederific@gmail.com>
 Date: Tue, 13 Oct 2026 15:57:46 -0700
-Subject: [PATCH 2/2] Add architecture specific defaults: default-$CARCH.conf
+Subject: [PATCH] Add architecture specific defaults: default-$CARCH.conf
 
 The flags that default to a particular architecture (-fno-plt on x86_64,
 -z pack-relative-relocs on aarch64, loongarch64, x86, x86_64 and ppc64le) are
@@ -15,15 +15,15 @@ the one of the architecture being built for once CARCH is known.  As for
 default.conf, flags that a configuration file or the environment set are left
 alone.
 ---
- Makefile                          |  5 ++-
+ Makefile                          |  5 ++--
  default-aarch64.conf              |  1 +
  default-loongarch64.conf          |  1 +
  default-pack-relative-relocs.conf |  3 ++
  default-ppc64le.conf              |  1 +
  default-x86.conf                  |  1 +
- default-x86_64.conf               | 10 +++++
- functions.sh.in                   | 17 +++++++++
- tests/functions_test              | 61 ++++++++++++++++++++++++++++++-
+ default-x86_64.conf               | 10 +++++++
+ functions.sh.in                   | 17 +++++++++++
+ tests/functions_test              | 61 ++++++++++++++++++++++++++++++++++++++-
  9 files changed, 97 insertions(+), 3 deletions(-)
  create mode 100644 default-aarch64.conf
  create mode 100644 default-loongarch64.conf
@@ -116,7 +116,7 @@ index 0000000..8bfcd9d
 +export CFLAGS="$CFLAGS -fno-plt"
 +export CXXFLAGS="$CXXFLAGS -fno-plt"
 diff --git a/functions.sh.in b/functions.sh.in
-index 5419687..190669d 100644
+index c4a8ea5..4a6f5a7 100644
 --- a/functions.sh.in
 +++ b/functions.sh.in
 @@ -115,6 +115,9 @@ readconfig() {
@@ -129,10 +129,10 @@ index 5419687..190669d 100644
  	: ${ABUILD_CONF:=$sysconfdir/abuild.conf}
  	[ -f "$ABUILD_CONF" ] && . "$ABUILD_CONF"
  	if [ -n "${_ABUILD_USERDIR+x}" ] || [ -n "$ABUILD_USERDIR" ]; then
-@@ -203,6 +206,20 @@ readconfig() {
- 		CXXFLAGS=$(printf '%s\n' "$CXXFLAGS" | sed 's/[[:space:]]*-fstack-clash-protection//')
- 		;;
- 	esac
+@@ -193,6 +196,20 @@ readconfig() {
+ 	fi
+ 
+ 	[ -z "$CARCH" ] && CARCH="$(triplet_to_arch $CHOST)"
 +
 +	# Flags that default to a particular architecture are in default-$CARCH.conf,
 +	# next to default.conf, so that they follow the architecture we build for and
@@ -151,22 +151,22 @@ index 5419687..190669d 100644
  	[ -z "$CBUILD_ARCH" ] && CBUILD_ARCH="$(triplet_to_arch $CBUILD)"
  	[ -z "$CTARGET_ARCH" ] && CTARGET_ARCH="$(triplet_to_arch $CTARGET)"
 diff --git a/tests/functions_test b/tests/functions_test
-index 1553603..3bfd531 100755
+index 2b42a7c..6120266 100755
 --- a/tests/functions_test
 +++ b/tests/functions_test
-@@ -7,7 +7,8 @@ init_tests \
+@@ -6,7 +6,8 @@ init_tests \
+ 	funcs_check_missing_apk \
  	funcs_check_missing_git \
  	funcs_check_env_set_but_empty \
- 	funcs_check_defconfig \
--	funcs_check_stack_clash_protection
-+	funcs_check_stack_clash_protection \
+-	funcs_check_defconfig
++	funcs_check_defconfig \
 +	funcs_check_arch_flags
  
  FUNCS=$(atf_get_srcdir)/../functions.sh
  
-@@ -113,3 +114,61 @@ funcs_check_stack_clash_protection_body() {
- 			env ABUILD_DEFCONF="$PWD"/def.conf ABUILD_CONF=/dev/null ABUILD_USERCONF=/dev/null sh script
- 	done
+@@ -80,3 +81,61 @@ funcs_check_defconfig_body() {
+ 		CFLAGS="envcflags" \
+ 		sh -e -c " . $FUNCS; echo \"\$CFLAGS\""
  }
 +
 +funcs_check_arch_flags_body() {

@@ -4,8 +4,29 @@ Title
 any timed wait can spin forever; Ada imports the old 32-bit-time entry points
 with a 64-bit timespec (gcc-gnat 15.2.0, i586 and armv7)
 
-Status: not yet reported upstream.  Related upstream work exists (GCC
-PR ada/114065) but it targets glibc; see "Prior art".
+Status (2026-12-15): the glibc half is fixed upstream (GCC PR ada/114065,
+RESOLVED FIXED for 16.3: System.C_Time and GNAT.C_Time, not on the 15 branch);
+the musl half is not covered and not reported.  The upstream series is
+backported to 15.2.0 in the main/gcc MR with a musl layer on top (patch 0050),
+tested on x86 (native) and armv7 (cross build, QEMU); see "Update 2026-12-15".
+The route upstream is a comment on PR 114065 and a patch to gcc-patches.
+
+
+Update 2026-12-15
+-----------------
+Upstream's series (r16-3873 and its fixes) is backported to GCC 15.2.0 as
+patches 0044 to 0049; Alpine's 0034 is dropped; the musl layer is 0050
+(the patch 0044 described below, reworked on top of System.C_Time).  Results,
+stock r9 against the branch: x86 (native): t_all 13 PASS (stock: negative
+Real_Time.Clock, Calendar year 1928, then a hang), t64 clock correct, t64b and
+t64c ALL OK (stock: hang, year 2375); armv7 (cross compiler, run under QEMU):
+t_all 13 PASS (stock: hangs), t64 elapsed 0.0537 s for delay 0.05, t64b and
+t64c ALL OK.  One finding: upstream's glibc rule, which widens tv_nsec over
+the padding of a 32-bit tv_nsec, fails on musl (the fallback syscall path
+writes only the 4-byte field; the padding is garbage and RT_Resolution raised
+CONSTRAINT_ERROR at start-up).  Patch 0050 gives the Ada timespec the C
+structure's size and tv_nsec its offset instead.  Details and numbering:
+docs/mr/main-gcc/MR.md and ada-scratch/bugtrackers/FINDINGS.md.
 
 
 Summary
@@ -292,7 +313,8 @@ Not yet established
   * (Checked: the musl time64 symbol names listed above exist in
     ld-musl-i386.so.1 of musl 1.2.6; the armv7 library was not inspected.)
   * The armv7 hang was seen only under QEMU; the wrong clock was seen on both.
-  * Whether the PR114065 series, once complete, would cover musl is unknown.
+  * (Settled 2026-12-15) The PR 114065 series does not cover musl: it still imports
+    the plain names, and its comments say the musl names are untested.
   * No upstream report has been filed for the musl case.
  (only the runtime units were
 rebuilt privately); testing on glibc.  GNAT.Sockets' other users of timeval
@@ -321,5 +343,6 @@ Not yet established
   * (Checked: the musl time64 symbol names listed above exist in
     ld-musl-i386.so.1 of musl 1.2.6; the armv7 library was not inspected.)
   * The armv7 hang was seen only under QEMU; the wrong clock was seen on both.
-  * Whether the PR114065 series, once complete, would cover musl is unknown.
+  * (Settled 2026-12-15) The PR 114065 series does not cover musl: it still imports
+    the plain names, and its comments say the musl names are untested.
   * No upstream report has been filed for the musl case.

@@ -1,0 +1,106 @@
+main/abuild: the per-architecture default flags follow the architecture being built for
+
+Target: alpine/aports, main/abuild (3.19.0_rc1-r1 -> r2).  NOT POSTED.
+Branch: abuild-arch-default-conf, one change on aports master 9a1bf719
+(2026-12-15): APKBUILD, plus patch 0002 next to the existing 0001.  The same
+patch is meant for alpine/abuild first (it is a change to abuild, not to the
+aport); this MR carries it until a release has it.  The APKBUILD and both
+patches are also in aports-main-abuild/.
+
+Suggested commit message:
+
+    main/abuild: make the architecture default flags follow the target
+
+    The flags that default to a particular architecture (-fno-plt on
+    x86_64, -z pack-relative-relocs on aarch64, loongarch64, x86 and
+    ppc64le) are appended to default.conf by package(), using the CARCH of
+    the machine that builds abuild.  abuild is arch="all", so each
+    architecture's package carries the flags of its own architecture, and a
+    cross build (CBUILD != CHOST) gets the flags of the build machine
+    instead of the target's: an x86_64 abuild building for aarch64 or armv7
+    uses -fno-plt, and one building for armv7 passes -z pack-relative-relocs
+    to a linker that ignores it; an aarch64 or armv7 abuild building for
+    x86_64 loses -fno-plt.
+
+    Patch 0002 keeps them in default-$CARCH.conf files next to default.conf
+    and reads the one of the architecture being built for, once CARCH is
+    known.  Flags that a configuration file or the environment set are left
+    alone, as for default.conf.  Native builds get the same flags as before.
+    package() no longer appends to default.conf.
+
+What it changes
+
+  APKBUILD                  pkgrel 1 -> 2; patch added to source=; the two
+                            case "$CARCH" blocks of package() removed; checksum
+  0002-Add-architecture-     Makefile (installs default-*.conf),
+  specific-defaults-         default-{aarch64,loongarch64,ppc64le,x86}.conf,
+  default-CARCH.conf.patch   default-x86_64.conf, default-pack-relative-relocs.conf,
+                            functions.sh.in (readconfig), tests/functions_test
+                            (new test funcs_check_arch_flags)
+
+Nothing else.  0001 is the existing patch of the aport, unchanged.
+
+Evidence (Alpine edge, 2026-12-15)
+
+  The bug, from the packages in the repository (abuild 3.19.0_rc1-r1):
+    the x86_64 package's default.conf has -fno-plt and pack-relative-relocs,
+    the aarch64 package's has pack-relative-relocs only, the armv7 package's
+    has neither.  With the x86_64 package, CFLAGS and LDFLAGS for
+      CHOST=aarch64   -fno-plt and pack-relative-relocs
+      CHOST=armv7     -fno-plt and pack-relative-relocs
+    (reproducer: docs/bugs/abuild-arch-default-conf/repro.sh).
+
+  Seen in a real cross build: aports issue #15652 ("Failed to bootstrap.sh
+  aarch64"), comment of 2024-01-14, cross-building to riscv64: the compiler
+  command line has -fno-plt and -Wl,-z -Wl,pack-relative-relocs; riscv64 is in
+  neither list.  The issue is about something else (isl linking without
+  -lgmp), and the flags were not discussed.  The 2021 RFC that introduced
+  -fno-plt (alpine-devel) says it bloats aarch64 code and is silently ignored
+  on arm32, riscv64, s390x, ppc64le and mips64; a linker without the relr
+  option prints "-z pack-relative-relocs ignored" and goes on.
+
+  The fix, this MR built with abuild -r in a clean Alpine edge x86_64
+  container: both patches apply to the 3.19.0_rc1 tarball (checksums match),
+  make check: 112/112 passed (the new funcs_check_arch_flags among them;
+  the count is one lower than on the stack-clash branch, which is not part of
+  this).  The built abuild-3.19.0_rc1-r2 ships default-{aarch64,loongarch64,
+  ppc64le,x86,x86_64,pack-relative-relocs}.conf, and its default.conf has no
+  architecture flags.  Run from an x86_64 machine, config files and
+  environment empty:
+
+    CHOST        -fno-plt   -z pack-relative-relocs
+    x86_64       yes        yes
+    x86          no         yes
+    aarch64      no         yes
+    loongarch64  no         yes
+    ppc64le      no         yes
+    armv7        no         no
+    armhf        no         no
+    riscv64      no         no
+    s390x        no         no
+
+  which is what package() gave each of those architectures natively, and what
+  the aport's comments say is intended.
+
+Not done / caveats
+
+  * No earlier report or patch exists in alpine/abuild, alpine/aports or the
+    mailing lists (searched 2026-12-15; see the prior-art section of
+    docs/bugs/abuild-arch-default-conf/report.txt).  It is not reported yet.
+  * Real cross build (2026-12-16): main/tree 2.3.2 for armv7 on x86_64,
+    CBUILD=x86_64 CHOST=armv7, abuild -d, a cross gcc 15.2.0 and an armv7 musl
+    sysroot.  Stock abuild r1: -fno-plt on 14 compile lines, and
+    -z pack-relative-relocs on the link line, where ld says "ignored".
+    abuild r2 (this MR): neither flag; -fstack-clash-protection is kept in
+    both.  The two armv7 binaries are byte-identical (the flags change
+    nothing there), and the r2 package's tree runs on armv7 (QEMU).  So the
+    patch changes the command lines of cross builds, not that output.
+  * That test needed -d and a cc symlink for the cross gcc, because there is
+    no build-base-armv7 package here (only bootstrap.sh makes it); those two
+    gaps are the toolchain's, not abuild's.  The effect of -fno-plt on code
+    for a target where it is not ignored (aarch64) is not measured.
+  * readconfig looks for default-$CARCH.conf in the directory of
+    ABUILD_DEFCONF.  Anything that points ABUILD_DEFCONF at a copy of
+    default.conf elsewhere must carry the default-*.conf files with it.
+  * Only the architectures that the aport named have a file.  Adding one is a
+    new file now, not an edit of package().

@@ -1,0 +1,26 @@
+From fc3157e5064c4e55ee427a0524d9bbbb6fd8b89c Mon Sep 17 00:00:00 2001
+From: Nicolas Boulenguez <nicolas@debian.org>
+Date: Mon, 26 Oct 2026 09:48:23 +0100
+Subject: [PATCH] Ada: Remove the Makefile recipe for cal.c
+
+The cal.c source file was removed some time ago.
+
+gcc/ada/
+	PR ada/114065
+	* gcc-interface/Makefile.in (cal.o): Remove.
+
+Backported to GCC 15.2.0 for Alpine.  Upstream: fc3157e5064c (r16-9837), GCC 16.
+Rebased: the line is at another offset in gcc-15's Makefile.in.
+---
+diff --git a/gcc/ada/gcc-interface/Makefile.in b/gcc/ada/gcc-interface/Makefile.in
+index d8be9aa..6a7a06c 100644
+--- a/gcc/ada/gcc-interface/Makefile.in
++++ b/gcc/ada/gcc-interface/Makefile.in
+@@ -907,7 +907,6 @@ tracebak.o  : tracebak.c
+ adadecode.o : adadecode.c adadecode.h
+ aux-io.o  : aux-io.c
+ argv.o    : argv.c
+-cal.o     : cal.c
+ deftarg.o : deftarg.c
+ errno.o   : errno.c
+ exit.o    : adaint.h exit.c

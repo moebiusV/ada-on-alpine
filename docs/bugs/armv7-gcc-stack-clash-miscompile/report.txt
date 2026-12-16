@@ -1,10 +1,34 @@
 Title
 -----
-[arm] [Ada] -Os -fstack-clash-protection keeps a local below the stack
-pointer across a call in the GNAT binder's adainit (Thumb-2, GCC 15.2.0)
+[arm] [Ada] -fstack-clash-protection keeps a local below the stack pointer
+across a call through the PLT (seen in the GNAT binder's adainit and in
+generic instances; Thumb-2, GCC 14.2 to 15.3)
 
-Status: not yet reported upstream.  Written up from a reproduction in the
-ada-on-alpine overlay; see "Not yet established" before filing.
+Status (2026-12-15): ALREADY REPORTED, and the cause is known upstream.  GCC PR
+target/118164 ("executable fails with storage_error on arm when built with -O1
+-fstack-clash-protection", 2024-12-21, WAITING) is the same bug as GCC PR
+rtl-optimization/120424 (LRA, fp2sp elimination disabled part-way through),
+fixed on trunk and gcc-16 by Alexandre Oliva (r16-1065 to r16-1724), still NEW
+for 14 and 15.  The eight commits are backported to 15.2.0 in the main/gcc MR
+(patches 0053 to 0060) and shown to fix the PR 118164 program on armv7 and
+gprbuild's binder file; see "Update 2026-12-15".  The comment for PR 118164 is
+drafted in docs/mr/abuild/PR118164-comment.txt and is NOT posted.  The abuild
+change that stripped the flag is dropped.  A new PR is not needed.
+
+
+Update 2026-12-15
+-----------------
+With the eight 120424 commits applied to GCC 15.2.0 (they apply without fuzz),
+on armv7 (cross gcc, run on Alpine edge under QEMU): the program of PR 118164
+runs, exit 0, at -O1, -Os and -O2 with -fstack-clash-protection; stock
+gcc-gnat 15.2.0-r9 raises STORAGE_ERROR (exit 1) at all three.  gprbuild's
+binder file b__gprbuild.adb compiled to assembly: accesses below sp through
+r7, all in adainit, stock 2 at -Os and 4 at -O2, patched 0; at -O1 neither has
+any.  Debian sid armhf: gcc-15 15.3.0-8 fails, gcc-16 16.2.0-8 runs.  The
+C++ test of the fix (g++.target/arm/pr120424.C) on 15.2.0: two accesses at
+#-8 before, none after.  Not shown: gprbuild itself rebuilt, linked and run
+with the flag kept (a CI run is needed).  Evidence: ada-scratch/cross-armv7/
+results/, docs/mr/main-gcc/MR.md.
 
 
 Summary
@@ -26,6 +50,11 @@ reports the SIGSEGV as
 
 Every Ada program whose binder file triggers the same code generation is
 affected, and it is deterministic.
+
+It is not specific to the binder or to -Os: the program of GCC PR
+target/118164 (a few lines of Ada) has the same pattern in its own code and
+crashes at -O1, -Os and -O2 with the flag; see "The reproducer of PR
+118164".
 
 
 Environment
@@ -105,9 +134,12 @@ Variants of the same file (same compiler, same source):
     -Os                            no  (the -1 stays in r7)
     -O2 -fstack-clash-protection   no  (no sub sp / r7 frame in adainit)
                                    BUT see "Reproduced on Debian": with
-                                   -O2 -fstack-protector-strong added it crashes
+                                   -O2 -fstack-protector-strong added it crashes,
+                                   and see "The reproducer of PR 118164": other
+                                   code crashes at -O1 and -O2 as well
 
-So the combination of -Os and -fstack-clash-protection is needed.  The
+So for THIS binder file the combination of -Os and -fstack-clash-protection
+is needed (other code needs only the flag).  The
 Alpine disassembly of the installed executable shows the same instructions
 (adainit at 0x27368, str.w r2,[r7,#-8] at 0x273a6, ldr.w r2,[r7,#-8] at
 0x27404), so the problem is in what the compiler emits, not in the emulator.
@@ -131,7 +163,41 @@ alpine:edge, with qemu-user binfmt registered on the host):
 Running the resulting gprbuild gives the STORAGE_ERROR above.
 
 Hello-world and a one-task program do NOT trigger the code generation
-(their adainit is small); a reduced test case has not been found yet.
+(their adainit is small).  The reduced test case is the program of GCC PR
+target/118164 (next section).
+
+
+The reproducer of PR 118164 (run 2026-12-14)
+--------------------------------------------
+GCC PR target/118164 gives this program (1025 appends to an
+Indefinite_Vectors vector of strings; its comment 0):
+
+    with Ada.Containers.Indefinite_Vectors;
+    procedure P is
+       package SV is new Ada.Containers.Indefinite_Vectors (Positive, String);
+       V : SV.Vector;
+    begin
+       for I in 1 .. 1025 loop  V.Append ("");  end loop;
+    end P;
+
+On armv7 Alpine edge (gcc-gnat 15.2.0-r9, musl 1.2.6-r7, Thumb-2, qemu-arm
+user-mode), `gnatmake p.adb -cargs FLAGS`, then ./p:
+
+    -O1 -fstack-clash-protection   raised STORAGE_ERROR (stack overflow or
+                                   erroneous memory access)
+    -Os -fstack-clash-protection   raised STORAGE_ERROR (SIGBUS)
+    -O2 -fstack-clash-protection   raised STORAGE_ERROR
+    -O1                            runs
+    -Os                            runs
+
+The -O1 assembly (gcc -c -S -O1 -fstack-clash-protection p.adb) has the
+pattern of this report in the program's own code, not in the binder: frames
+of 8 bytes (`sub sp, sp, #8`, `add r7, sp, #0`), a local stored at
+[r7, #-4], a call through the PLT (memcpy, system__secondary_stack__
+ss_allocate), and a reload from [r7, #-4].  Without the flag there is no
+r7-relative negative offset.  The binder of this small program is clean
+(adainit has no frame).  So the PR's crash is this defect.  Logs, assembly
+and scripts: ada-scratch/repro118164/ (outside the repository).
 
 
 Workaround used in the overlay
@@ -146,13 +212,24 @@ Ada code (testing/gprbuild/APKBUILD, in _bootstrap()):
 flag crashes, see "Reproduced on Debian" below.)
 
 
-Prior art (searched 2026-10-08)
--------------------------------
-No existing report of this exact miscompile (Thumb-2, -Os, -fstack-clash-
-protection, a local kept below sp across a call) was found in web searches
-of GCC Bugzilla mirrors, Debian, Fedora, Gentoo and Alpine trackers and the
-gcc-patches / gcc-bugs lists.  The GCC Bugzilla itself could not be fetched
-(bot check), so absence there is not proven.  Related items:
+Prior art
+---------
+UPDATE 2026-12-14: GCC Bugzilla was searched from the laptop (all statuses;
+pages saved in ada-scratch/bugzilla/, the other trackers in ada-scratch/
+bugtrackers/, collated in FINDINGS.md there).  The miscompile IS reported:
+PR target/118164 (see Status), by Nicolas Boulenguez, 2024-12-21, GCC 14.2.0,
+target armv7a-unknown-linux-gnueabihf, keyword wrong-code, WAITING.  Eric
+Botcazou could not reproduce it on x86-64 or SPARC; Sam James reproduced it
+on Gentoo armv7a (GCC 15.0.0 20241220); Debian's libxmlada builds on armel and
+armhf show the symptom.  Nobody had found the cause.  Its comment 4 is a
+second Ada program (-O2 -fstack-check, Storage_Error on arm-linux-gnueabihf).
+Among the 28 stack-clash bugs of the target component the only ARM
+ones are 118164 and 85173 (an ICE, fixed 2018).  The Debian BTS, Alpine,
+Red Hat, Launchpad, GitHub and the gcc-patches archive have nothing else.
+
+The text below is the earlier search (2026-10-08, web searches only: the
+Bugzilla could not be fetched then, so absence there was not proven).
+Related items:
 
   * GCC PR target/85005, "Redesign and cleanup arm.c wrt to
     flag_stack_clash_protection and flag_stack_check" (filed 2018-03-20,
@@ -207,12 +284,15 @@ Not yet established
     adainit does not obviously show the armv7 below-sp reload, so the exact
     mechanism there was not examined; only the flag dependence is established.
     The other architectures were not checked for the same pattern.
-  * A minimal reproducer (small Ada or C source) is not available.
-  * Whether this is a GCC 15 regression has not been checked (GCC 14 was not
-    tried).
-  * No upstream bug report has been filed, so there is no PR number.
-  * Search GCC Bugzilla directly (stack-clash, arm, thumb2, wrong-code) before
-    filing; the web searches above could not reach it.
+  * (Settled 2026-12-14) A minimal reproducer: the program of PR 118164, see
+    above.  Still none in C.
+  * (Settled 2026-12-15) A regression of GCC 14 (PR 120424: "[14/15
+    regression]"); GCC 16 is fixed (Debian armhf gcc-16 16.2.0-8 runs, gcc-15
+    15.3.0-8 fails).
+  * (Settled) The upstream report exists: PR target/118164; the comment with
+    this analysis is drafted, not posted.
+  * (Done) GCC Bugzilla was searched directly on 2026-12-14.
+  * A reduced test in C, and a run on real armv7 hardware, are still missing.
 
 Policy check (2026-10-13)
 -------------------------
@@ -228,8 +308,9 @@ An earlier version of this section said GCC does not support the flag on
     GCC maintainers confirm it is supported on 32-bit, with a different and
     buggier implementation.
 So the flag is supported, and the miscompile described above is a GCC bug that
-should be reported (still to do).  Meanwhile the overlay's abuild leaves the
-flag out on armhf and armv7 as a workaround.
+reported as PR 118164 and 120424 (fixed in GCC 16).  Meanwhile testing/gprbuild
+leaves the flag out on armhf and armv7 as a stop-gap (an abuild change that did
+it for every package was proposed and dropped, 2026-12-15).
 
 Reproduced on Debian (2026-10-13), so this is not Alpine-specific
 -------------------------------------------------------------------
@@ -246,6 +327,7 @@ bootstrap.sh and run with `gprbuild --version`:
 
 So the flag alone triggers it, at -O2 as well as -Os, with Debian's compiler and
 libc: a GCC bug (target arm), not a problem of Alpine's gcc aport, musl or
-abuild.  The title and summary above say -Os; correct them before filing.
+abuild.  (The title and summary were corrected on 2026-12-14: the flag alone
+is enough.)
 Test-only change: gpr-util-put_resource_usage__unix.adb replaced by the __null
 unit (GNAT 15.3 moved timeval out of GNAT.Sockets.Thin_Common).

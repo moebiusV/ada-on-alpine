@@ -13,6 +13,12 @@ or workaround, so it can be filed or applied as a unit.
       EINVAL (gprconfig hangs at exit on x86 and armv7).  Patch for the
       runtime (gcc aport) and reproducer included.
 
+  abuild-arch-default-conf/
+      abuild's per-architecture default flags (-fno-plt on x86_64, -z
+      pack-relative-relocs) follow the architecture the abuild package was
+      built on, so a cross build gets the build machine's flags.  Patch
+      (default-$CARCH.conf) and reproducer included.
+
   vss-ucd-big-endian/
       VSS decodes its Unicode property table through a packed-record overlay
       that is only right on little-endian: on s390x Display_Width of "(" is 2.
