@@ -11,23 +11,21 @@ another architecture therefore applies the x86_64 flags to the target, and
 building the abuild package on one architecture changes what it does on all.
 
 Keep them in default-$CARCH.conf files next to default.conf instead, and read
-the one of the architecture being built for once CARCH is known.  As for
-default.conf, flags that a configuration file or the environment set are left
-alone.
+the one of the architecture being built for once CARCH is known.  They are
+added after the configuration files and the environment have been read, so
+they are appended to flags set there.
 ---
- Makefile                          |  5 ++--
- default-aarch64.conf              |  1 +
- default-loongarch64.conf          |  1 +
- default-pack-relative-relocs.conf |  3 ++
- default-ppc64le.conf              |  1 +
- default-x86.conf                  |  1 +
- default-x86_64.conf               | 10 +++++++
- functions.sh.in                   | 17 +++++++++++
- tests/functions_test              | 61 ++++++++++++++++++++++++++++++++++++++-
- 9 files changed, 97 insertions(+), 3 deletions(-)
+ Makefile                 |  5 +++--
+ default-aarch64.conf     |  3 +++
+ default-loongarch64.conf |  3 +++
+ default-ppc64le.conf     |  3 +++
+ default-x86.conf         |  3 +++
+ default-x86_64.conf      | 11 +++++++++++
+ functions.sh.in          |  4 ++++
+ tests/functions_test     | 17 ++++++++++++++++-
+ 8 files changed, 46 insertions(+), 3 deletions(-)
  create mode 100644 default-aarch64.conf
  create mode 100644 default-loongarch64.conf
- create mode 100644 default-pack-relative-relocs.conf
  create mode 100644 default-ppc64le.conf
  create mode 100644 default-x86.conf
  create mode 100644 default-x86_64.conf
@@ -64,94 +62,74 @@ index 9df02e2..65f97e5 100644
  
 diff --git a/default-aarch64.conf b/default-aarch64.conf
 new file mode 100644
-index 0000000..7b256c6
+index 0000000..9e31fdd
 --- /dev/null
 +++ b/default-aarch64.conf
-@@ -0,0 +1 @@
-+. "$_DEFDIR/default-pack-relative-relocs.conf"
+@@ -0,0 +1,3 @@
++# binutils ld.bfd supports this on this architecture; default to it
++export RUSTFLAGS="${RUSTFLAGS-} -Clink-arg=-Wl,-z,pack-relative-relocs"
++export LDFLAGS="$LDFLAGS -Wl,-z,pack-relative-relocs"
 diff --git a/default-loongarch64.conf b/default-loongarch64.conf
-new file mode 100644
-index 0000000..7b256c6
---- /dev/null
-+++ b/default-loongarch64.conf
-@@ -0,0 +1 @@
-+. "$_DEFDIR/default-pack-relative-relocs.conf"
-diff --git a/default-pack-relative-relocs.conf b/default-pack-relative-relocs.conf
 new file mode 100644
 index 0000000..9e31fdd
 --- /dev/null
-+++ b/default-pack-relative-relocs.conf
++++ b/default-loongarch64.conf
 @@ -0,0 +1,3 @@
 +# binutils ld.bfd supports this on this architecture; default to it
 +export RUSTFLAGS="${RUSTFLAGS-} -Clink-arg=-Wl,-z,pack-relative-relocs"
 +export LDFLAGS="$LDFLAGS -Wl,-z,pack-relative-relocs"
 diff --git a/default-ppc64le.conf b/default-ppc64le.conf
 new file mode 100644
-index 0000000..7b256c6
+index 0000000..9e31fdd
 --- /dev/null
 +++ b/default-ppc64le.conf
-@@ -0,0 +1 @@
-+. "$_DEFDIR/default-pack-relative-relocs.conf"
+@@ -0,0 +1,3 @@
++# binutils ld.bfd supports this on this architecture; default to it
++export RUSTFLAGS="${RUSTFLAGS-} -Clink-arg=-Wl,-z,pack-relative-relocs"
++export LDFLAGS="$LDFLAGS -Wl,-z,pack-relative-relocs"
 diff --git a/default-x86.conf b/default-x86.conf
 new file mode 100644
-index 0000000..7b256c6
+index 0000000..9e31fdd
 --- /dev/null
 +++ b/default-x86.conf
-@@ -0,0 +1 @@
-+. "$_DEFDIR/default-pack-relative-relocs.conf"
+@@ -0,0 +1,3 @@
++# binutils ld.bfd supports this on this architecture; default to it
++export RUSTFLAGS="${RUSTFLAGS-} -Clink-arg=-Wl,-z,pack-relative-relocs"
++export LDFLAGS="$LDFLAGS -Wl,-z,pack-relative-relocs"
 diff --git a/default-x86_64.conf b/default-x86_64.conf
 new file mode 100644
-index 0000000..8bfcd9d
+index 0000000..ace8389
 --- /dev/null
 +++ b/default-x86_64.conf
-@@ -0,0 +1,10 @@
-+. "$_DEFDIR/default-pack-relative-relocs.conf"
+@@ -0,0 +1,11 @@
++# binutils ld.bfd supports this on this architecture; default to it
++export RUSTFLAGS="${RUSTFLAGS-} -Clink-arg=-Wl,-z,pack-relative-relocs"
++export LDFLAGS="$LDFLAGS -Wl,-z,pack-relative-relocs"
 +
 +# https://lists.alpinelinux.org/~alpine/devel/%3C1628515011.zujvcn248v.none%40localhost%3E
-+# note that this is x86-exclusive. on other architectures, this is pretty much always bad
++# -fno-plt has very slight improvements to general code size and speed on x86
++# for the common system dynamic linking case; elsewhere it is ignored or makes
++# the code larger
 +# https://github.com/rust-lang/rust/pull/106380
-+#
-+# -fno-plt has very slight improvements to general code size and speed on x86-only,
-+# for the common system dynamic linking case
 +export CFLAGS="$CFLAGS -fno-plt"
 +export CXXFLAGS="$CXXFLAGS -fno-plt"
 diff --git a/functions.sh.in b/functions.sh.in
-index c4a8ea5..4a6f5a7 100644
+index c4a8ea5..f6b5c41 100644
 --- a/functions.sh.in
 +++ b/functions.sh.in
-@@ -115,6 +115,9 @@ readconfig() {
- 	[ -n "${USE_CCACHE+x}" ] && _USE_CCACHE="$USE_CCACHE"
- 	: ${ABUILD_DEFCONF:=$sharedir/default.conf}
- 	[ -f "$ABUILD_DEFCONF" ] && . "$ABUILD_DEFCONF"
-+	# remember the defaults, to know later whether a configuration file or the
-+	# environment replaced them
-+	_DEF_CFLAGS=$CFLAGS _DEF_CXXFLAGS=$CXXFLAGS _DEF_LDFLAGS=$LDFLAGS
- 	: ${ABUILD_CONF:=$sysconfdir/abuild.conf}
- 	[ -f "$ABUILD_CONF" ] && . "$ABUILD_CONF"
- 	if [ -n "${_ABUILD_USERDIR+x}" ] || [ -n "$ABUILD_USERDIR" ]; then
-@@ -193,6 +196,20 @@ readconfig() {
+@@ -193,6 +193,10 @@ readconfig() {
  	fi
  
  	[ -z "$CARCH" ] && CARCH="$(triplet_to_arch $CHOST)"
 +
-+	# Flags that default to a particular architecture are in default-$CARCH.conf,
-+	# next to default.conf, so that they follow the architecture we build for and
-+	# not the one abuild was built on (it matters when cross compiling).  As for
-+	# the ones in default.conf, flags that were set by a configuration file or the
-+	# environment are left alone.
-+	_DEFDIR=$(dirname "$ABUILD_DEFCONF")
-+	if [ -f "$_DEFDIR/default-$CARCH.conf" ]; then
-+		_PRE_CFLAGS=$CFLAGS _PRE_CXXFLAGS=$CXXFLAGS _PRE_LDFLAGS=$LDFLAGS
-+		. "$_DEFDIR/default-$CARCH.conf"
-+		[ "$_PRE_CFLAGS" = "$_DEF_CFLAGS" ] || CFLAGS=$_PRE_CFLAGS
-+		[ "$_PRE_CXXFLAGS" = "$_DEF_CXXFLAGS" ] || CXXFLAGS=$_PRE_CXXFLAGS
-+		[ "$_PRE_LDFLAGS" = "$_DEF_LDFLAGS" ] || LDFLAGS=$_PRE_LDFLAGS
-+	fi
++	# flags that default to this architecture
++	[ -f "$sharedir/default-$CARCH.conf" ] && . "$sharedir/default-$CARCH.conf"
++
  	[ -z "$CLIBC" ] && CLIBC="$(triplet_to_libc $CHOST)"
  	[ -z "$CBUILD_ARCH" ] && CBUILD_ARCH="$(triplet_to_arch $CBUILD)"
  	[ -z "$CTARGET_ARCH" ] && CTARGET_ARCH="$(triplet_to_arch $CTARGET)"
 diff --git a/tests/functions_test b/tests/functions_test
-index 2b42a7c..6120266 100755
+index 2b42a7c..ab0597d 100755
 --- a/tests/functions_test
 +++ b/tests/functions_test
 @@ -6,7 +6,8 @@ init_tests \
@@ -164,67 +142,23 @@ index 2b42a7c..6120266 100755
  
  FUNCS=$(atf_get_srcdir)/../functions.sh
  
-@@ -80,3 +81,61 @@ funcs_check_defconfig_body() {
+@@ -80,3 +81,17 @@ funcs_check_defconfig_body() {
  		CFLAGS="envcflags" \
  		sh -e -c " . $FUNCS; echo \"\$CFLAGS\""
  }
 +
 +funcs_check_arch_flags_body() {
-+	# abuild exports its flags when it runs the tests
-+	unset CFLAGS CXXFLAGS LDFLAGS RUSTFLAGS
-+	# the flags depend on the architecture we build for, not the one abuild runs on
-+	cp "$(atf_get_srcdir)"/../default-*.conf .
-+	cat >def.conf<<-EOF
-+		export CFLAGS="-Os -Wformat"
-+		export CXXFLAGS="-Os -Wformat"
-+		export LDFLAGS="-Wl,--as-needed"
-+	EOF
-+	echo 'CFLAGS="-O2"' > user.conf
 +	for arch in aarch64 armhf armv7 loongarch64 ppc64le riscv64 s390x x86 x86_64; do
 +		case $arch in
-+		x86_64) expected="noplt relr" ;;
-+		aarch64|loongarch64|ppc64le|x86) expected="plain relr" ;;
-+		*) expected="plain norelr" ;;
++		x86_64) expected="-fno-plt\n-Wl,-z,pack-relative-relocs\n" ;;
++		aarch64|loongarch64|ppc64le|x86) expected="-Wl,-z,pack-relative-relocs\n" ;;
++		*) expected="" ;;
 +		esac
-+		cat >script<<-EOF
-+			CHOST=$arch
-+			. $FUNCS
-+			case "\$CFLAGS \$CXXFLAGS" in
-+			*-fno-plt*) printf 'noplt ' ;;
-+			*) printf 'plain ' ;;
-+			esac
-+			case "\$LDFLAGS" in
-+			*pack-relative-relocs*) echo relr ;;
-+			*) echo norelr ;;
-+			esac
-+		EOF
-+		atf_check -s exit:0 \
-+			-o inline:"$expected\n" \
-+			-e empty \
-+			env ABUILD_DEFCONF="$PWD"/def.conf ABUILD_CONF=/dev/null ABUILD_USERCONF=/dev/null sh script
++		atf_check -s exit:0 -o inline:"$expected" -e empty \
++			env ABUILD_SHAREDIR="$(atf_get_srcdir)"/.. ABUILD_DEFCONF=/dev/null \
++			ABUILD_CONF=/dev/null ABUILD_USERCONF=/dev/null CFLAGS= LDFLAGS= CHOST=$arch \
++			sh -e -c ". $FUNCS; echo \$CFLAGS \$LDFLAGS | tr ' ' '\n' | grep -e -fno-plt -e pack-relative-relocs || true"
 +	done
-+
-+	# the defaults of the architecture are not added to flags set in a
-+	# configuration file or the environment
-+	echo 'LDFLAGS="-Wl,-z,now"' > ldflags.conf
-+	cat >script<<-EOF
-+		CHOST=x86_64
-+		. $FUNCS
-+		case "\$LDFLAGS" in
-+		*pack-relative-relocs*) echo "added" ;;
-+		*-z,now*) echo "kept" ;;
-+		esac
-+		case "\$CFLAGS" in
-+		*-fno-plt*) echo "added" ;;
-+		*-O[23]*) echo "kept" ;;
-+		esac
-+	EOF
-+	atf_check -s exit:0 -o inline:"kept\nkept\n" -e empty \
-+		env ABUILD_DEFCONF="$PWD"/def.conf ABUILD_CONF=/dev/null ABUILD_USERCONF="$PWD"/ldflags.conf CFLAGS=-O3 sh script
-+	atf_check -s exit:0 -o inline:"kept\nadded\n" -e empty \
-+		env ABUILD_DEFCONF="$PWD"/def.conf ABUILD_CONF=/dev/null ABUILD_USERCONF="$PWD"/ldflags.conf sh script
-+	atf_check -s exit:0 -o inline:"added\nkept\n" -e empty \
-+		env ABUILD_DEFCONF="$PWD"/def.conf ABUILD_CONF=/dev/null ABUILD_USERCONF="$PWD"/user.conf sh script
 +}
 -- 
 2.47.3

@@ -24,19 +24,19 @@ Suggested commit message:
 
     Patch 0002 keeps them in default-$CARCH.conf files next to default.conf
     and reads the one of the architecture being built for, once CARCH is
-    known.  Flags that a configuration file or the environment set are left
-    alone, as for default.conf.  Native builds get the same flags as before.
-    package() no longer appends to default.conf.
+    known: one line in readconfig.  package() no longer appends to
+    default.conf.  The flags are added after the configuration files and the
+    environment have been read, so they are appended to flags set there.
 
 What it changes
 
   APKBUILD                  pkgrel 1 -> 2; patch added to source=; the two
                             case "$CARCH" blocks of package() removed; checksum
   0002-Add-architecture-     Makefile (installs default-*.conf),
-  specific-defaults-         default-{aarch64,loongarch64,ppc64le,x86}.conf,
-  default-CARCH.conf.patch   default-x86_64.conf, default-pack-relative-relocs.conf,
-                            functions.sh.in (readconfig), tests/functions_test
-                            (new test funcs_check_arch_flags)
+  specific-defaults-         default-{aarch64,loongarch64,ppc64le,x86,x86_64}.conf,
+  default-CARCH.conf.patch   functions.sh.in (one line in readconfig),
+                            tests/functions_test (new test funcs_check_arch_flags)
+                            8 files, 46 lines added, 3 removed
 
 Nothing else.  0001 is the existing patch of the aport, unchanged.
 
@@ -63,11 +63,9 @@ Evidence (Alpine edge, 2026-12-15)
 
   The fix, this MR built with abuild -r in a clean Alpine edge x86_64
   container: both patches apply to the 3.19.0_rc1 tarball (checksums match),
-  make check: 112/112 passed (the new funcs_check_arch_flags among them;
-  the count is one lower than on the stack-clash branch, which is not part of
-  this).  The built abuild-3.19.0_rc1-r2 ships default-{aarch64,loongarch64,
-  ppc64le,x86,x86_64,pack-relative-relocs}.conf, and its default.conf has no
-  architecture flags.  Run from an x86_64 machine, config files and
+  make check: 112/112 passed (the new funcs_check_arch_flags among them).
+  The built abuild-3.19.0_rc1-r2 ships default-{aarch64,loongarch64,ppc64le,
+  x86,x86_64}.conf, and its default.conf has no architecture flags.  Run from an x86_64 machine, config files and
   environment empty:
 
     CHOST        -fno-plt   -z pack-relative-relocs
@@ -112,9 +110,16 @@ Not done / caveats
   * That test needed -d and a cc symlink for the cross gcc, because there is
     no build-base-armv7 package here (only bootstrap.sh makes it); those two
     gaps are the toolchain's, not abuild's.  The effect of -fno-plt on code
-    for a target where it is not ignored (aarch64) is not measured.
-  * readconfig looks for default-$CARCH.conf in the directory of
-    ABUILD_DEFCONF.  Anything that points ABUILD_DEFCONF at a copy of
-    default.conf elsewhere must carry the default-*.conf files with it.
+    is measured only as lines of assembly of one function (report.txt).
+  * Change of behaviour: the architecture's flags are appended after
+    abuild.conf, ~/.config/abuild/abuild.conf and the environment have been
+    read.  Before, a CFLAGS or LDFLAGS set there replaced default.conf's flags
+    and so also the architecture's; now, on x86_64, CFLAGS=-O3 gives
+    "-O3 -fno-plt".  A user who does not want one of them has to
+    take it out again in abuild.conf.
+    The earlier form of this patch kept the old rule, with a few more lines
+    in readconfig to tell whether the flags had been replaced.
+  * readconfig looks for default-$CARCH.conf in the share directory
+    (ABUILD_SHAREDIR, /usr/share/abuild), next to default.conf.
   * Only the architectures that the aport named have a file.  Adding one is a
     new file now, not an edit of package().

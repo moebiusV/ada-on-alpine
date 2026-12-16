@@ -66,14 +66,15 @@ The fix (docs patch in this directory)
 --------------------------------------
 Keep the flags in default-$CARCH.conf files installed next to default.conf, and
 have readconfig() read the one of the architecture being built for, once CARCH
-is known.  default.conf is untouched.  As with default.conf, flags that a
-configuration file or the environment set are left alone (the file is read, and
-the old value is put back when the variable was changed before).  Files:
-default-x86_64.conf (-fno-plt and the relr include), default-pack-relative-
-relocs.conf (shared), default-{aarch64,loongarch64,ppc64le,x86}.conf (include
-the shared one), Makefile (installs default-*.conf), functions.sh.in,
-tests/functions_test (new test funcs_check_arch_flags: nine architectures, and
-the user-set cases).  Native builds get exactly the same flags as before.
+is known (one line).  default.conf is untouched.  Files: default-{x86_64,x86,
+aarch64,loongarch64,ppc64le}.conf (x86_64 has -fno-plt as well), Makefile
+(installs default-*.conf), functions.sh.in, tests/functions_test (new test
+funcs_check_arch_flags: nine architectures).  Native builds get the same flags
+as before, with one difference: the flags are added after the configuration
+files and the environment have been read, so on x86_64 CFLAGS=-O3 gives
+"-O3 -fno-plt" where it gave "-O3".  An earlier form of the patch kept the old
+rule (flags set by the user replace the defaults) with a few more lines in
+readconfig; it was dropped for simplicity.
 
 make check: 112/112 passed with the patch on abuild 3.19.0_rc1 alone, built as the
 main/abuild aport (abuild -r, clean Alpine edge x86_64 container, 2026-12-15;
@@ -85,8 +86,8 @@ binaries are byte-identical (details in docs/mr/abuild/MR.txt).  The patch in th
 directory is that standalone one (an earlier copy depended on the dropped
 stack-clash change).
 
-Follow-up in the aport (not done here): main/abuild's package() would drop its
-two `case "$CARCH"` blocks, since the files now come with abuild.
+In the aport (docs/mr/abuild/aports-main-abuild/), main/abuild's package() drops
+its two `case "$CARCH"` blocks, since the files now come with abuild.
 
 
 Prior art (searched 2026-12-15)
@@ -129,9 +130,9 @@ Not established
     on aarch64, loongarch64, ppc64le and riscv64, measured only as lines of
     assembly of one function).
   * The patch changes which files abuild installs (default-*.conf); anything
-    that copies default.conf alone (a custom ABUILD_DEFCONF in another
-    directory) must have the default-*.conf files next to it: readconfig looks
-    in the directory of ABUILD_DEFCONF.
+    that copies default.conf alone must also copy the default-*.conf files:
+    readconfig looks in the share directory (ABUILD_SHAREDIR), next to
+    default.conf, not in the directory of ABUILD_DEFCONF.
 
 Per-architecture check (2026-12-16, Alpine edge, gcc 15.2.0, binutils 2.45.1)
 -----------------------------------------------------------------------------
