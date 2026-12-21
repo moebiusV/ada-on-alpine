@@ -1,3 +1,21 @@
+# Alpine MRs, state of 2026-12-19 (nothing pushed or posted)
+
+gcc: four branches in ~/claude/aports-gprbuild, patch copies in main-gcc/v3/,
+texts main-gcc/MR-{1..4}-*.md.  Open in this order, one at a time:
+gcc-lra-pr120424, gcc-ada-time64, gcc-ada-exetim (stacked on time64),
+gcc-ada-shared-unbounded.  When one merges, rebase the next: pkgrel, patch
+numbers, checksums.  MR 2 is the small patch on top of 0034 (2026-12-19); the
+C_Time backport is kept on the -ctime branches and is not proposed.
+GCC: ../upstream/gcc/{trunk,gcc-16}/ (read its README: current policy would
+decline the musl patch).  No gcc-15 series.
+Test builds: detached queue ~/claude/ada-scratch/gcc-mr/tools/queue.sh
+(aport, series, cross, regtest; memory gated, one at a time, restartable);
+progress in logs/driver.log.  Update the Testing paragraphs from the logs.
+abuild: branch arch-default-conf-v2 in ~/claude/aports-abuild (on rc2,
+make check 113/113); post abuild/ISSUE.md first, then abuild/MR.md.
+
+Everything below is older history.
+
 # Handoff: Alpine MRs for the Ada stack (written 2026-12-14, silentpc)
 
 > **UPDATE 2026-12-14 20:32 (IRC, #alpine-devel): Sertonix (main/abuild) does NOT want the

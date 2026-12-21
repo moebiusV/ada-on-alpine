@@ -1,0 +1,16 @@
+The C_Time series does not fix 32-bit musl (checked on Alpine x86 and armv7,
+musl 1.2.6, with the series backported to 15.2.0).
+
+musl 1.2 has a 64-bit time_t on every target.  The plain symbols
+clock_gettime, nanosleep, pthread_cond_timedwait, select, gettimeofday and
+clock_getres stay as the old 32-bit time_t entry points; <time.h> and friends
+redirect C callers to the __*_time64 ones with asm labels.  An Ada pragma
+Import binds the plain symbol, so it passes a structure of the wrong layout.
+Clocks return garbage and timed waits fail with EINVAL forever.  glibc built
+with _TIME_BITS=64 has the same arrangement.
+
+One further trap: on a 32-bit musl target struct timespec has padding next to
+the 32-bit tv_nsec, and musl does not always write it, so reading a wider
+tv_nsec over it picks up stack garbage.
+
+Reproducer attached (t64.adb).

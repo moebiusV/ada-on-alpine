@@ -1,0 +1,12 @@
+Summary: s390x and riscv64 Linux do not get the shared Ada.Strings.Unbounded
+
+gcc/ada/Makefile.rtl adds ATOMICS_TARGET_PAIRS and
+ATOMICS_BUILTINS_TARGET_PAIRS (reference counted Unbounded strings,
+Indefinite_Holders, Text_IO.Unbounded_IO) for targets with atomic primitives,
+but not for s390x or riscv64 Linux.  Code using the shared implementation
+fails there, for example AdaCore's VSS:
+
+    a-szuvau.adb:18:21: error: "Shared_Wide_Wide_String_Access" is undefined
+
+Seen with 15.2.0; the trunk Makefile.rtl has the same gap (2026-12-19).
+Changing it changes the layout of Unbounded_String on these targets.

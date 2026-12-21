@@ -1,0 +1,48 @@
+From 3a6b5df585407378f2d5ef01a42530120da5393b Mon Sep 17 00:00:00 2001
+From: David Walther <tederific@gmail.com>
+Date: Sat, 19 Dec 2026 20:10:51 -0700
+Subject: [PATCH 0/3] ada: 64-bit time on 32-bit musl, and two Makefile.rtl gaps
+
+AdaCore's System.C_Time takes the time types from the C compiler, but the
+runtime still imports clock_gettime, nanosleep, select and others by their
+plain names.  On 32-bit musl those take a 32-bit time_t; the C headers
+redirect C callers to the time64 functions and an Ada import does not
+follow.  Clocks return garbage and timed waits spin.
+
+1/3 calls the C functions through wrappers where the headers redirect, and
+changes nothing elsewhere.  2/3 and 3/3 are two gaps in Makefile.rtl found
+on the way.
+
+The patches were written with an AI assistant and are marked Assisted-by.
+1/3 is larger than the AI policy currently allows; I am raising that with you
+rather than hiding it, because I think musl support is worth having.
+
+Testing: on i586-alpine-linux-musl (c,ada, --disable-bootstrap, with
+Alpine's patches for building on musl) the branch builds, the new tests
+time64_1 and exetim1 pass, and check-gnat gives 3777 passes and 4
+unexpected failures (machine_attr1, opt86a, vect17, vect19), not yet compared with an
+unpatched build.  NOT YET bootstrapped or regression tested on
+x86_64-linux-gnu.
+
+David Walther (3):
+  ada: Use time64 functions where time_t is wider than long [PR114065]
+  ada: Enable Ada.Execution_Time on Arm, RISC-V and S/390 Linux
+  ada: Use shared Unbounded strings on s390x and riscv64 Linux
+
+ gcc/ada/Makefile.rtl                 | 27 +++++++++++++--
+ gcc/ada/adaint.c                     | 52 ++++++++++++++++++++++++++++
+ gcc/ada/libgnarl/a-exetim__posix.adb |  5 ++-
+ gcc/ada/libgnarl/s-osinte__linux.ads | 13 +++++--
+ gcc/ada/libgnat/g-socthi.ads         |  4 ++-
+ gcc/ada/libgnat/s-c_time.ads         | 13 +++++++
+ gcc/ada/libgnat/s-optide.adb         |  4 ++-
+ gcc/ada/libgnat/s-osprim__posix.adb  |  5 ++-
+ gcc/ada/s-oscons-tmplt.c             | 39 +++++++++++++++++++++
+ gcc/testsuite/gnat.dg/exetim1.adb    | 11 ++++++
+ gcc/testsuite/gnat.dg/time64_1.adb   | 34 ++++++++++++++++++
+ 11 files changed, 197 insertions(+), 10 deletions(-)
+ create mode 100644 gcc/testsuite/gnat.dg/exetim1.adb
+ create mode 100644 gcc/testsuite/gnat.dg/time64_1.adb
+
+
+base-commit: 71d3346c0bb5675d30c93a982f7f81598dd9c16b

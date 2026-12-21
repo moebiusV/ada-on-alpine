@@ -1,0 +1,12 @@
+Summary: Ada.Execution_Time is not enabled on arm, riscv and s390 Linux
+
+    $ cat p.ads
+    with Ada.Execution_Time;
+    package P is end P;
+    $ gcc -c p.ads
+    ... Execution_Time is not supported in this configuration
+
+gcc/ada/Makefile.rtl selects a-exetim__posix.adb and a-exetim__default.ads
+for the other Linux targets but not for these three.  The POSIX version needs
+only pthread_getcpuclockid and clock_gettime.  Seen with 15.2.0; the trunk
+Makefile.rtl has the same gap (2026-12-19).

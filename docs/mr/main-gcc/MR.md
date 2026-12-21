@@ -1,3 +1,5 @@
+Record of the evidence; superseded for posting by MR-1 to MR-4 (2026-12-19).
+
 # main/gcc: GNAT time on 32-bit musl, Ada runtime fixes, arm LRA backport
 
 Target: alpine/aports, `main/gcc` (15.2.0-r9 -> r10).  NOT POSTED.  The branch
