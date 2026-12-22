@@ -1,0 +1,220 @@
+From 50f6868de1abe1da736ede8bf43d94df3b5d71cc Mon Sep 17 00:00:00 2001
+From: David Walther <tederific@gmail.com>
+Date: Tue, 22 Dec 2026 03:06:57 -0700
+Subject: [PATCH] abuild-fetch: only remove the lock file after a successful
+ download
+
+After releasing the lock, abuild-fetch waits one millisecond for a waiter
+to take it, and unlinks the lock file if it can take it back.  A waiter
+that has not run within that millisecond then gets a lock on the unlinked
+file, and the next process creates a new lock file and downloads into the
+same .part file alongside it.  This shows up as occasional failures of
+abuild_fetch_locking in CI.
+
+Unlink the lock file only when the download succeeded: the file is then in
+place, and nobody who gets a lock afterwards downloads anything.  After a
+failure keep it, with the group of the destination directory and mode 0660
+so that the next user of a shared distfiles can open it.
+---
+ abuild-fetch.c          | 49 ++++++++++++++------------------
+ tests/abuild_fetch_test | 63 ++++++++++++++++++++++++++++++++++++++++-
+ 2 files changed, 84 insertions(+), 28 deletions(-)
+
+diff --git a/abuild-fetch.c b/abuild-fetch.c
+index 4667202..8f2dffa 100644
+--- a/abuild-fetch.c
++++ b/abuild-fetch.c
+@@ -24,6 +24,7 @@ THE SOFTWARE.
+ 
+ 
+ #include <sys/file.h>
++#include <sys/stat.h>
+ #include <sys/wait.h>
+ 
+ #include <err.h>
+@@ -35,11 +36,9 @@ THE SOFTWARE.
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
+-#include <time.h>
+ #include <unistd.h>
+ 
+ static char *program;
+-static char lockfile[PATH_MAX] = "";
+ 
+ struct cmdarray {
+ 	size_t argc;
+@@ -80,7 +79,18 @@ int fork_exec(char *argv[], int showerr)
+ 	return r;
+ }
+ 
+-static int acquire_lock(const char *lockfile)
++/* The lock file stays after a failed download, so it has to be usable by the
++   next user of a shared destdir too. */
++static void share_lockfile(int fd, const char *destdir)
++{
++	struct stat st;
++
++	/* fails harmlessly if the file belongs to someone else */
++	if (stat(destdir, &st) == 0 && fchown(fd, -1, st.st_gid) == 0)
++		fchmod(fd, 0660);
++}
++
++static int acquire_lock(const char *lockfile, const char *destdir)
+ {
+ 	int lockfd, i, r;
+ 
+@@ -89,6 +99,7 @@ static int acquire_lock(const char *lockfile)
+ 		lockfd = open(lockfile, O_WRONLY|O_CREAT, 0660);
+ 		if (lockfd < 0)
+ 			err(1, "%s", lockfile);
++		share_lockfile(lockfd, destdir);
+ 
+ 		r = lockf(lockfd, F_LOCK, 0);
+ 		if (r == 0 || errno != ESTALE)
+@@ -103,23 +114,11 @@ static int acquire_lock(const char *lockfile)
+ 	return lockfd;
+ }
+ 
+-static void release_lock(int lockfd)
+-{
+-	if (lockf(lockfd, F_ULOCK, 0) == -1)
+-		err(1, "failed to release lock");
+-
+-}
+-
+-static int try_lock(int lockfd)
+-{
+-	return lockf(lockfd, F_TLOCK, 0) == 0;
+-}
+-
+ /* create or wait for an NFS-safe lockfile and fetch url with curl or wget */
+ int fetch(char *url, const char *destdir, bool insecure)
+ {
+ 	int lockfd, status=0;
+-	char outfile[PATH_MAX-5], partfile[PATH_MAX];
++	char outfile[PATH_MAX-5], partfile[PATH_MAX], lockfile[PATH_MAX];
+ 	char *name, *p;
+ 	struct cmdarray curlcmd = {
+ 		.argc = 5,
+@@ -146,7 +145,7 @@ int fetch(char *url, const char *destdir, bool insecure)
+ 	snprintf(lockfile, sizeof(lockfile), "%s.lock", outfile);
+ 	snprintf(partfile, sizeof(partfile), "%s.part", outfile);
+ 
+-	lockfd = acquire_lock(lockfile);
++	lockfd = acquire_lock(lockfile, destdir);
+ 
+ 	if (access(outfile, F_OK) == 0)
+ 		goto fetch_done;
+@@ -191,16 +190,13 @@ int fetch(char *url, const char *destdir, bool insecure)
+ 		rename(partfile, outfile);
+ 
+ fetch_done:
+-	release_lock(lockfd);
+-
+-	// give other processes the chance to acquire the lock if they have the file open
+-	// sleep for a millisecond
+-	const struct timespec ts = { .tv_sec = 0, .tv_nsec = 1000000};
+-	nanosleep(&ts, NULL);
+-
+-	if (status == 0 || try_lock(lockfd))
++	/* Remove the lock file only once the download is in place: a process
++	   still waiting on it, or locking a new one, then finds the file and
++	   downloads nothing.  After a failure it has to stay, or a waiter would
++	   be left holding a lock that later processes cannot see. */
++	if (status == 0)
+ 		unlink(lockfile);
+-	close(lockfd);
++	close(lockfd);	/* releases the lock */
+ 	return status;
+ }
+ 
+@@ -211,7 +207,6 @@ void sighandler(int sig)
+ 	case SIGINT:
+ 	case SIGQUIT:
+ 	case SIGTERM:
+-		unlink(lockfile);
+ 		exit(0);
+ 		break;
+ 	default:
+diff --git a/tests/abuild_fetch_test b/tests/abuild_fetch_test
+index a647209..37e6325 100755
+--- a/tests/abuild_fetch_test
++++ b/tests/abuild_fetch_test
+@@ -9,7 +9,9 @@ init_tests \
+ 	abuild_fetch_wget_fallback \
+ 	abuild_fetch_wget_failure \
+ 	abuild_fetch_wget_http \
+-	abuild_fetch_locking
++	abuild_fetch_locking \
++	abuild_fetch_locking_slow_waiter \
++	abuild_fetch_lockfile
+ 
+ create_fake_curl() {
+ 	mkdir bin
+@@ -173,3 +175,62 @@ abuild_fetch_locking_body() {
+ 
+ }
+ 
++abuild_fetch_locking_slow_waiter_body() {
++	create_fake_curl
++	mkfifo waitstart1 done1 waitstart2 done2 done3
++
++	cat > bin/test-slow-waiter <<-EOF
++		#!/bin/sh
++
++		FIFOS="waitstart1 done1" CURL_EXITCODE=1 \
++			abuild-fetch -d "$PWD" https://example.com/foo &
++		pid1=\$!
++		echo "block1" > waitstart1
++
++		# second instance waits for the lock, and is then held up, as on a
++		# busy machine, while the first one finishes
++		FIFOS="waitstart2 done2" \
++			abuild-fetch -d "$PWD" https://example.com/foo &
++		pid2=\$!
++		sleep 0.5
++		kill -STOP \$pid2
++
++		echo "download 1 failed" > done1
++		! wait \$pid1
++
++		kill -CONT \$pid2
++		echo "block2" > waitstart2
++
++		# a third instance must be kept out by the second one
++		FIFOS="done3" STAMP=stamp3 \
++			abuild-fetch -d "$PWD" https://example.com/foo &
++		pid3=\$!
++		sleep 0.5
++		if [ -e stamp3 ]; then
++			echo "two downloads running at once" >&2
++			kill \$pid2 \$pid3
++			exit 1
++		fi
++
++		echo "download 2 complete" > done2
++		wait \$pid2
++		echo "download 3 complete" > done3
++		wait \$pid3
++	EOF
++
++	atf_check -s exit:0 \
++		-o match:"download 2 complete" \
++		-o match:"download 3 complete" \
++		sh -e bin/test-slow-waiter
++}
++
++abuild_fetch_lockfile_body() {
++	create_fake_curl
++	umask 022
++	atf_check -s exit:1 -o ignore \
++		env CURL_EXITCODE=1 abuild-fetch -d "$PWD" https://example.com/foo
++	atf_check -o match:"^660$" stat -c %a foo.lock
++	atf_check -s exit:0 -o ignore \
++		abuild-fetch -d "$PWD" https://example.com/foo
++	atf_check test ! -e foo.lock
++}
+-- 
+2.47.3
+

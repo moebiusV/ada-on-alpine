@@ -9,7 +9,9 @@ init_tests \
 	abuild_fetch_wget_fallback \
 	abuild_fetch_wget_failure \
 	abuild_fetch_wget_http \
-	abuild_fetch_locking
+	abuild_fetch_locking \
+	abuild_fetch_locking_slow_waiter \
+	abuild_fetch_lockfile
 
 create_fake_curl() {
 	mkdir bin
@@ -173,3 +175,62 @@ abuild_fetch_locking_body() {
 
 }
 
+abuild_fetch_locking_slow_waiter_body() {
+	create_fake_curl
+	mkfifo waitstart1 done1 waitstart2 done2 done3
+
+	cat > bin/test-slow-waiter <<-EOF
+		#!/bin/sh
+
+		FIFOS="waitstart1 done1" CURL_EXITCODE=1 \
+			abuild-fetch -d "$PWD" https://example.com/foo &
+		pid1=\$!
+		echo "block1" > waitstart1
+
+		# second instance waits for the lock, and is then held up, as on a
+		# busy machine, while the first one finishes
+		FIFOS="waitstart2 done2" \
+			abuild-fetch -d "$PWD" https://example.com/foo &
+		pid2=\$!
+		sleep 0.5
+		kill -STOP \$pid2
+
+		echo "download 1 failed" > done1
+		! wait \$pid1
+
+		kill -CONT \$pid2
+		echo "block2" > waitstart2
+
+		# a third instance must be kept out by the second one
+		FIFOS="done3" STAMP=stamp3 \
+			abuild-fetch -d "$PWD" https://example.com/foo &
+		pid3=\$!
+		sleep 0.5
+		if [ -e stamp3 ]; then
+			echo "two downloads running at once" >&2
+			kill \$pid2 \$pid3
+			exit 1
+		fi
+
+		echo "download 2 complete" > done2
+		wait \$pid2
+		echo "download 3 complete" > done3
+		wait \$pid3
+	EOF
+
+	atf_check -s exit:0 \
+		-o match:"download 2 complete" \
+		-o match:"download 3 complete" \
+		sh -e bin/test-slow-waiter
+}
+
+abuild_fetch_lockfile_body() {
+	create_fake_curl
+	umask 022
+	atf_check -s exit:1 -o ignore \
+		env CURL_EXITCODE=1 abuild-fetch -d "$PWD" https://example.com/foo
+	atf_check -o match:"^660$" stat -c %a foo.lock
+	atf_check -s exit:0 -o ignore \
+		abuild-fetch -d "$PWD" https://example.com/foo
+	atf_check test ! -e foo.lock
+}

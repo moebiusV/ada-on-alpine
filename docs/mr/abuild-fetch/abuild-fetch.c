@@ -24,6 +24,7 @@ THE SOFTWARE.
 
 
 #include <sys/file.h>
+#include <sys/stat.h>
 #include <sys/wait.h>
 
 #include <err.h>
@@ -35,11 +36,9 @@ THE SOFTWARE.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
 #include <unistd.h>
 
 static char *program;
-static char lockfile[PATH_MAX] = "";
 
 struct cmdarray {
 	size_t argc;
@@ -80,7 +79,18 @@ int fork_exec(char *argv[], int showerr)
 	return r;
 }
 
-static int acquire_lock(const char *lockfile)
+/* The lock file stays after a failed download, so it has to be usable by the
+   next user of a shared destdir too. */
+static void share_lockfile(int fd, const char *destdir)
+{
+	struct stat st;
+
+	/* fails harmlessly if the file belongs to someone else */
+	if (stat(destdir, &st) == 0 && fchown(fd, -1, st.st_gid) == 0)
+		fchmod(fd, 0660);
+}
+
+static int acquire_lock(const char *lockfile, const char *destdir)
 {
 	int lockfd, i, r;
 
@@ -89,6 +99,7 @@ static int acquire_lock(const char *lockfile)
 		lockfd = open(lockfile, O_WRONLY|O_CREAT, 0660);
 		if (lockfd < 0)
 			err(1, "%s", lockfile);
+		share_lockfile(lockfd, destdir);
 
 		r = lockf(lockfd, F_LOCK, 0);
 		if (r == 0 || errno != ESTALE)
@@ -103,23 +114,11 @@ static int acquire_lock(const char *lockfile)
 	return lockfd;
 }
 
-static void release_lock(int lockfd)
-{
-	if (lockf(lockfd, F_ULOCK, 0) == -1)
-		err(1, "failed to release lock");
-
-}
-
-static int try_lock(int lockfd)
-{
-	return lockf(lockfd, F_TLOCK, 0) == 0;
-}
-
 /* create or wait for an NFS-safe lockfile and fetch url with curl or wget */
 int fetch(char *url, const char *destdir, bool insecure)
 {
 	int lockfd, status=0;
-	char outfile[PATH_MAX-5], partfile[PATH_MAX];
+	char outfile[PATH_MAX-5], partfile[PATH_MAX], lockfile[PATH_MAX];
 	char *name, *p;
 	struct cmdarray curlcmd = {
 		.argc = 5,
@@ -146,7 +145,7 @@ int fetch(char *url, const char *destdir, bool insecure)
 	snprintf(lockfile, sizeof(lockfile), "%s.lock", outfile);
 	snprintf(partfile, sizeof(partfile), "%s.part", outfile);
 
-	lockfd = acquire_lock(lockfile);
+	lockfd = acquire_lock(lockfile, destdir);
 
 	if (access(outfile, F_OK) == 0)
 		goto fetch_done;
@@ -191,16 +190,13 @@ int fetch(char *url, const char *destdir, bool insecure)
 		rename(partfile, outfile);
 
 fetch_done:
-	release_lock(lockfd);
-
-	// give other processes the chance to acquire the lock if they have the file open
-	// sleep for a millisecond
-	const struct timespec ts = { .tv_sec = 0, .tv_nsec = 1000000};
-	nanosleep(&ts, NULL);
-
-	if (status == 0 || try_lock(lockfd))
+	/* Remove the lock file only once the download is in place: a process
+	   still waiting on it, or locking a new one, then finds the file and
+	   downloads nothing.  After a failure it has to stay, or a waiter would
+	   be left holding a lock that later processes cannot see. */
+	if (status == 0)
 		unlink(lockfile);
-	close(lockfd);
+	close(lockfd);	/* releases the lock */
 	return status;
 }
 
@@ -211,7 +207,6 @@ void sighandler(int sig)
 	case SIGINT:
 	case SIGQUIT:
 	case SIGTERM:
-		unlink(lockfile);
 		exit(0);
 		break;
 	default:
