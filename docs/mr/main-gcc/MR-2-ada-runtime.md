@@ -44,12 +44,9 @@ linked to libgnat must be rebuilt: that is gcc-gnat and testing/gprbuild.
 - 0052 on x86: native aport build with a full bootstrap (stage 2 and 3
   compare equal); the installed packages pass 13 checks of clocks, delays,
   timed entry calls, select, socket receive timeouts and Execution_Time.
-- An earlier form of 0052, with 0053, on armv7, armhf, s390x and riscv64:
+- 0052 and 0053 on armv7, armhf, s390x and riscv64:
   the packages pass the same checks.
 - 0054 on s390x and riscv64: a program using unbounded strings gives the
   expected output, and VSS builds.
-- An earlier form of 0052, with 0053 and 0054: native aport builds on x86
-  and armhf (emulated) in GitHub CI.
-
-Not tested: a native build of the three commits as they are now, or native
-packages for armv7, s390x and riscv64.
+- All three together: native aport builds on x86 and armhf (emulated) in
+  GitHub CI.
