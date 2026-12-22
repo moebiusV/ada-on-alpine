@@ -33,9 +33,9 @@ export CXXFLAGS="\$CXXFLAGS -fno-plt"
 EOF
 ```
 
-With it, the flags are appended after abuild.conf and the environment, so
-setting CFLAGS there no longer drops them, and BUILDCFLAGS and BUILDLDFLAGS
-no longer contain them.
+Appending the target defaults after abuild.conf and the environment also
+ensures custom CFLAGS in abuild.conf do not drop them, and keeps target-only
+flags out of BUILDCFLAGS and BUILDLDFLAGS.
 
 `make check`: 113/113 on x86_64, including the new
 funcs_check_arch_defconfig.

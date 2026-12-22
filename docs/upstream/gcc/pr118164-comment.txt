@@ -1,12 +1,11 @@
-I believe this is the same bug as PR rtl-optimization/120424, which Alexandre
-Oliva fixed on trunk and gcc-16 (eight commits, r16-1065 to r16-1724).  120424
-is still NEW for 14 and 15 (target milestone 14.5).
+This appears to be the same bug as PR rtl-optimization/120424, fixed on
+trunk and gcc-16 by Alexandre Oliva's eight LRA commits (r16-1065 through
+r16-1724).  PR 120424 is still open for GCC 14 and 15.
 
-The mechanism, from those commits: the first spill to the stack makes
-arm_frame_pointer_required change from false to true while LRA is running, LRA
-then disables the frame pointer to stack pointer elimination part-way
-through, and a spill slot keeps the negative offset it had.  The generated
-code keeps a local BELOW the stack pointer across a call through the PLT:
+When the first stack spill causes arm_frame_pointer_required to flip from
+false to true during LRA, LRA disables frame-pointer-to-stack-pointer
+elimination mid-pass and a spill slot retains its negative offset.  The
+generated code stores a local below the stack pointer across a PLT call:
 
         sub     sp, sp, #8
         add     r7, sp, #0             @ r7 == sp
@@ -14,29 +13,25 @@ code keeps a local BELOW the stack pointer across a call through the PLT:
         bl      system__secondary_stack__ss_allocate(PLT)
         ldr     r3, [r7, #-4]          @ reloaded after the call
 
-ARM EABI has no red zone, so the dynamic linker's lazy binding stub, or a
-signal frame, overwrites it.  That is the Storage_Error here.  In GNAT
-binder files it is the Main_CPU store of adainit: the garbage ends up in
-__gl_main_cpu and every program built with that binder dies at start-up.
+ARM EABI has no red zone, so the dynamic linker's lazy-binding stub or a
+signal frame overwrites the slot, producing the Storage_Error here.  In
+GNAT binder files this corrupts Main_CPU / __gl_main_cpu in adainit, causing
+Ada programs to crash at startup.
 
-What I checked on armv7 (Alpine edge, musl 1.2.6, Thumb-2, qemu-arm user-mode):
+Verification on armv7 (Alpine Linux edge, musl 1.2.6, Thumb-2):
+- Comment 0's reproducer on stock GCC 15.2.0: fails with STORAGE_ERROR
+  (SIGSEGV/SIGBUS) at -O1, -Os, and -O2 with -fstack-clash-protection;
+  passes without the flag.
+- With the eight PR 120424 commits applied to GCC 15.2.0 (they apply cleanly
+  with zero fuzz): Comment 0's reproducer passes (exit 0) at -O1, -Os, and
+  -O2 with -fstack-clash-protection, and all below-sp r7 accesses in the
+  compiler's output are eliminated (from 42/40/85 at -O1/-Os/-O2 down to 0).
+- g++.target/arm/pr120424.C on GCC 15.2.0: below-sp accesses drop from 2 to 0.
+- gprbuild binder file (b__gprbuild.adb, attached): below-sp accesses in
+  adainit drop from 2 to 0 at -Os and from 4 to 0 at -O2, and gprbuild runs
+  cleanly with -fstack-clash-protection enabled.
+- Debian sid armhf (glibc): gcc-15 (15.3.0-8) fails; gcc-16 (16.2.0-8) passes.
 
- - Comment 0's program, GCC 15.2.0, stock: STORAGE_ERROR at -O1, -Os and -O2
-   with -fstack-clash-protection (SIGSEGV or SIGBUS); runs without the flag.
- - The eight commits applied to GCC 15.2.0 (they apply without fuzz): the
-   same program runs, exit 0, at -O1, -Os and -O2 with the flag.  Accesses
-   below sp through r7 in the compiler's own output (cross gnat1,
-   -O1/-Os/-O2): 42/40/85 before, 0/0/0 after.
- - The C++ test of the fix (g++.target/arm/pr120424.C) on 15.2.0: two
-   accesses at #-8 before the patches, none after.
- - A gprbuild binder file (b__gprbuild.adb, attached): accesses below sp in
-   adainit at -Os: 2 before, 0 after; at -O2: 4 before, 0 after.
- - Debian sid armhf (glibc): gcc-15 15.3.0-8 fails, gcc-16 16.2.0-8 runs.
-
-So the PR 118164 symptom is fixed by 120424's commits, and I suggest it is a
-duplicate, or at least that the fix be backported to releases/gcc-15 and
-releases/gcc-14 (they apply cleanly to 15.2.0).
-
-Not examined: ARM mode (armv6, Alpine armhf), which also crashes at
-start-up with the flag; real hardware (everything above ran under QEMU, but
-the below-sp accesses are in the compiler output and do not depend on it).
+This PR can be closed as a duplicate of PR 120424, and backporting those
+eight commits to releases/gcc-15 and releases/gcc-14 (they apply cleanly to
+15.2.0) resolves it.

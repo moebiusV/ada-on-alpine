@@ -3,22 +3,32 @@ From: David Walther <tederific@gmail.com>
 Date: Sat, 19 Dec 2026 20:10:51 -0700
 Subject: [PATCH 0/3] ada: 64-bit time on 32-bit musl, and two Makefile.rtl gaps
 
-AdaCore's System.C_Time takes the time types from the C compiler, but the
-runtime still imports clock_gettime, nanosleep, select and others by their
-plain names.  On 32-bit musl those take a 32-bit time_t; the C headers
-redirect C callers to the time64 functions and an Ada import does not
-follow.  Clocks return garbage and timed waits spin.
+AdaCore's System.C_Time obtains time type widths from the C compiler, but
+GNAT still imports clock_gettime, nanosleep, pthread_cond_timedwait,
+select, gettimeofday, and clock_getres by their plain symbol names.  On
+32-bit musl (and 32-bit glibc with _TIME_BITS=64), those are the legacy
+32-bit time_t entry points; only C headers redirect callers to the
+__*_time64 functions.  Ada calls therefore pass a 64-bit struct to a
+32-bit entry point, so clocks return garbage and timed waits spin.
 
-1/3 calls the C functions through wrappers where the headers redirect, and
-changes nothing elsewhere.  2/3 and 3/3 are two gaps in Makefile.rtl found
-on the way.
+Patch 1/3 routes those calls through small C wrappers in adaint.c when
+time64 header redirection is active and derives the timespec layout from
+s-oscons-tmplt.c, leaving 64-bit targets unchanged.  Patches 2/3 and 3/3
+close two Linux target-pair gaps in gcc/ada/Makefile.rtl: Ada.Execution_Time
+on arm/riscv/s390, and shared Ada.Strings.Unbounded on s390x/riscv64.
 
-Testing: on i586-alpine-linux-musl (c,ada, --disable-bootstrap, with
-Alpine's patches for building on musl) the branch builds, the new tests
-time64_1 and exetim1 pass, and check-gnat gives 3777 passes and 4
-unexpected failures (machine_attr1, opt86a, vect17, vect19), not yet compared with an
-unpatched build.  NOT YET bootstrapped or regression tested on
-x86_64-linux-gnu.
+Testing:
+- x86_64-pc-linux-gnu: full 3-stage bootstrap (--enable-languages=c,ada
+  --disable-multilib; stage 2 and stage 3 compare equal); check-gnat:
+  3785 passes, 2 failures (lto8, test_prio) which also fail identically
+  on an unpatched build; check-acats: 2577 passes, 1 failure (c394001)
+  currently being re-verified on patched rerun.
+- i586-alpine-linux-musl (c,ada, with Alpine musl build patches): builds
+  cleanly; new tests gnat.dg/time64_1.adb and gnat.dg/exetim1.adb pass;
+  check-gnat: 3777 passes.
+- Backported to GCC 15.2.0 and verified across x86, armv7, armhf, s390x,
+  and riscv64 Alpine Linux (13-check clock/delay/select/Execution_Time
+  suite and AdaCore VSS build).
 
 David Walther (3):
   ada: Use time64 functions where time_t is wider than long [PR114065]

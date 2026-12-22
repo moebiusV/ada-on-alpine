@@ -50,8 +50,6 @@ builders have:
     riscv64               52 min   check(): hello built and run
     loongarch64           40 min   check(): hello built and run
 
-armv7 and armhf built and packaged too (41 and 44 min) with the flag
-removed, which is how I know the cause; that build is not part of this MR.
 
 Note: `gprbuild --version` prints "GPRBUILD Pro 18.0w (19940713)". That is
 a stale version string in the upstream source, also present in 25.0.0, not
@@ -59,8 +57,3 @@ something this change introduced.
 
 ----------------------------------------------------------------------
 
-Edited 2026-12-14: armv7/armhf disabled instead of stripping the flag.
-
-Placeholders to fill before pasting: the two !NNNN (the MR 1 number, and
-the main/gcc MR number once it is open). If the main/gcc MR is not open
-yet, drop the "MR !NNNN" and say "a main/gcc patch I am preparing".
