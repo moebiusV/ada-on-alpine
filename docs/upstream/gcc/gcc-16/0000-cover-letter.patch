@@ -24,9 +24,11 @@ Testing:
 - Backported to GCC 15.2.0 and verified across x86, armv7, armhf, s390x,
   and riscv64 Alpine Linux (13-check clock/delay/select/Execution_Time
   suite and AdaCore VSS build).
-- x86_64-pc-linux-gnu: NOT YET bootstrapped or regression-tested on
-  releases/gcc-16 (queued in gccreg-gcc-16-dev; update before mailing
-  gcc-16).
+- x86_64-pc-linux-gnu: full 3-stage bootstrap (--enable-languages=c,ada
+  --disable-multilib; stage 2 and stage 3 compare equal); check-gnat:
+  3764 passes, 2 failures (lto8, test_prio) which fail the same way with
+  libada rebuilt without the series; check-acats: 2578 passes, no
+  failures.
 
 David Walther (3):
   ada: Use time64 functions where time_t is wider than long [PR114065]
