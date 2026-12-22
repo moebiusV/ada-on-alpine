@@ -48,6 +48,8 @@ linked to libgnat must be rebuilt: that is gcc-gnat and testing/gprbuild.
   the packages pass the same checks.
 - 0054 on s390x and riscv64: a program using unbounded strings gives the
   expected output, and VSS builds.
+- An earlier form of 0052, with 0053 and 0054: native aport builds on x86
+  and armhf (emulated) in GitHub CI.
 
-Not tested: a native build of all three commits together, or native
-packages for armv7, armhf, s390x and riscv64.
+Not tested: a native build of the three commits as they are now, or native
+packages for armv7, s390x and riscv64.
