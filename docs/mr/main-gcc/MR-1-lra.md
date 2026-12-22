@@ -24,5 +24,3 @@ Tested:
   compiler, but runs properly when built with the patches, at -O1, -Os and
   -O2.  The patched compiler no longer emits any access below sp in
   gprbuild's binder file.
-
-Not tested: native armv7 or armhf packages.
