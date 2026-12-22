@@ -107,6 +107,8 @@ server, with a fake curl that fails 40% of the time:
 | NFSv4.2, before | 49 | 1 |
 | NFSv4.2, after | 0 | 0 |
 
+Against a FreeBSD 15.0 server neither happened, before or after.
+
 `make check`: 114/114 on x86_64.
 END_MR
 
