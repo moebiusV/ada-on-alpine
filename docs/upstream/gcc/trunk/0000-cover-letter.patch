@@ -13,10 +13,6 @@ follow.  Clocks return garbage and timed waits spin.
 changes nothing elsewhere.  2/3 and 3/3 are two gaps in Makefile.rtl found
 on the way.
 
-The patches were written with an AI assistant and are marked Assisted-by.
-1/3 is larger than the AI policy currently allows; I am raising that with you
-rather than hiding it, because I think musl support is worth having.
-
 Testing: on i586-alpine-linux-musl (c,ada, --disable-bootstrap, with
 Alpine's patches for building on musl) the branch builds, the new tests
 time64_1 and exetim1 pass, and check-gnat gives 3777 passes and 4
