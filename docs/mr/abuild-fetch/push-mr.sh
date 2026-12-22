@@ -97,17 +97,26 @@ The second commit is for distfiles shared over NFS, where a client could
 still have a failed lookup cached after getting the lock, and downloaded a
 file another client had just finished.  It reads the directory first.
 
-Two NFS clients fetching 300 files, three processes each, against a Linux
-server, with a fake curl that fails 40% of the time:
+Two NFS clients fetching 300 files, three processes each, with a fake curl
+that fails 40% of the time.  "twice" is two downloads of a file at once,
+"again" a download of a file already there, "hung" a fetch killed after 120 s.
+Counts are twice / again / hung, one run each:
 
-| | downloaded again after success | two downloads at once |
+| server | before | after |
 |---|---|---|
-| NFSv3, before | 50 | 0 |
-| NFSv3, after | 0 | 0 |
-| NFSv4.2, before | 49 | 1 |
-| NFSv4.2, after | 0 | 0 |
+| Linux, NFSv3 | 0 / 50 / 0 | 0 / 0 / 0 |
+| Linux, NFSv4.2 | 1 / 49 / 0 | 0 / 0 / 0 |
+| FreeBSD 15.0, v3 and v4.2 | 0 / 0 / 0 | 0 / 0 / 0 |
+| OpenBSD 8.0, v3 | 2 / 35 / 0 | 0 / 0 / 2 |
+| NetBSD 11.0, v3 | 4 / 2 / 6 | 0 / 0 / 0, again 0 / 0 / 1 |
+| illumos (OpenIndiana), v3 | 1 / 12 / 0 | 0 / 0 / 0 |
+| illumos (OpenIndiana), v4.0 | 39 / 25 / 0 | 0 / 0 / 0 |
 
-Against a FreeBSD 15.0 server neither happened, before or after.
+The NetBSD server had the clients' names in /etc/hosts; without them its
+lockd fails and fetches hang with either version.
+
+Holding the waiter with `kill -STOP` across two clients of the Linux server,
+the old code downloaded twice 5 times out of 5 over NFSv4.2, the new one never.
 
 `make check`: 114/114 on x86_64.
 END_MR
