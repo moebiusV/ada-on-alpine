@@ -16,7 +16,7 @@ API=https://gitlab.alpinelinux.org/api/v4
 PROJECT=projects/alpine%2Fabuild
 BRANCH=abuild-fetch-lock-race
 BASE=d1842c4da1a428055a9eccdc9fa6a8b46d223f61
-SHA=50f6868de1abe1da736ede8bf43d94df3b5d71cc
+SHA=6cf9c9a9014727831554f896748d50e9e76b2d72
 
 # ================================ texts (edit freely) ============================
 
@@ -24,13 +24,26 @@ TITLE_issue='abuild-fetch: two fetches of the same file can run at once'
 
 read -r -d '' DESC_issue <<'END_ISSUE' || true
 `abuild-fetch` can let a second download start while one is already running,
-both writing the same `.part` file.  It also makes the
-`abuild_fetch_locking` test fail now and then:
+both writing the same `.part` file.  It shows up as an occasional failure of
+`abuild_fetch_locking`, here in a merge request that does not touch
+`abuild-fetch` (a retry passed):
 https://gitlab.alpinelinux.org/moebius/abuild/-/jobs/2677000
-(a merge request that does not touch `abuild-fetch`; a retry passed).
 
     stderr:
     stamp3 should not exist here
+
+**Reproduce**
+
+On Alpine edge, after `make`, run the unchanged test in a loop with its CPU
+kept busy (`taskset` is in util-linux-misc):
+
+    for i in 1 2; do taskset 1 sh -c 'while :; do :; done' & done
+    while taskset 1 kyua test -k tests/Kyuafile \
+        abuild_fetch_test:abuild_fetch_locking; do :; done
+    kill %1 %2
+
+It failed 3 times in 23 runs on one occasion and 3 times in 5 on another,
+with the same message as the CI job and `foo.lock` among the files left.
 
 **Cause**
 
@@ -49,52 +62,52 @@ At the end of `fetch()`:
 4. B gets its lock, on a file that no longer has a name.
 5. C creates a new lock file, locks it at once and downloads next to B.
 
-**Reproduce**
+**A second problem, on NFS**
 
-On Alpine edge, run the test in a loop with its CPU kept busy:
+With two NFS clients sharing distfiles, a file that one has just downloaded
+is often downloaded again by the other: its earlier lookup, which found
+nothing, is still cached when it gets the lock.
+END_ISSUE
+
+TITLE_mr='abuild-fetch: do not download the same file twice'
+
+read -r -d '' DESC_mr <<'END_MR' || true
+Two fetches of the same file can download it at once, both writing the same
+`.part` file.  This is what makes `abuild_fetch_locking` fail now and then:
+
+    stderr:
+    stamp3 should not exist here
+
+To reproduce, run the unchanged test with its CPU kept busy:
 
     for i in 1 2; do taskset 1 sh -c 'while :; do :; done' & done
     while taskset 1 kyua test -k tests/Kyuafile \
         abuild_fetch_test:abuild_fetch_locking; do :; done
 
-It failed 3 times in 23 runs here, with the same output as the CI job.  To
-get it every time, `kill -STOP` B while A finishes, then `kill -CONT` it;
-the patch adds that as a test case.
+The old code failed 3 times in 23 runs, and 3 times in 5 on a busier
+machine.  With this it passed 100 out of 100.
 
-**Fix**
+A waiter that does not take the lock within 1 ms of its release gets a lock
+on a file that has already been unlinked.  The first commit unlinks the lock
+file only when the download succeeded.  After a failure it stays, with the
+group of the destination directory and mode 0660.  The new test case for a
+delayed waiter fails every time with the old code.
 
-Unlink the lock file only after a successful download.  The downloaded file
-is then already in place, so a process still waiting on the old lock file,
-or locking a new one, finds it and downloads nothing.  After a failed
-download the lock file stays, and every retry locks that same file.
+The second commit is for distfiles shared over NFS, where a client could
+still have a failed lookup cached after getting the lock, and downloaded a
+file another client had just finished.  It reads the directory first.
 
-A lock file left by a failure gets the group of the destination directory
-and mode 0660, so that other users of a shared distfiles can open it.  The
-signal handler no longer unlinks it, which it did even when the process was
-only waiting.
-END_ISSUE
+Two NFS clients fetching 300 files, three processes each, against a Linux
+server, with a fake curl that fails 40% of the time:
 
-TITLE_mr='abuild-fetch: only remove the lock file after a successful download'
+| | downloaded again after success | two downloads at once |
+|---|---|---|
+| NFSv3, before | 50 | 0 |
+| NFSv3, after | 0 | 0 |
+| NFSv4.2, before | 49 | 1 |
+| NFSv4.2, after | 0 | 0 |
 
-read -r -d '' DESC_mr <<'END_MR' || true
-`abuild-fetch` can let a second download start while one is running, both
-writing the same `.part` file: a waiter that does not take the lock within
-1 ms of its release gets a lock on a file that has already been unlinked.
-This is what makes `abuild_fetch_locking` fail now and then.
-
-Unlink the lock file only when the download succeeded.  After a failure it
-stays, with the group of the destination directory and mode 0660.
-
-Tested on Alpine edge:
-- The unchanged `abuild_fetch_locking` test, looped on one busy CPU, failed
-  3 times in 23 runs with the old code, and not once in 100 runs with this.
-- The new test cases for a delayed waiter and for the lock file pass; the
-  delayed waiter one fails with the old code.
-- In a `root:abuild` 775 directory, a second user in `abuild` can fetch after
-  another user's failed download.
-- `make check`: 114/114.
-
-Not tested on NFS.
+`make check`: 114/114 on x86_64.
 END_MR
 
 # ================================== procedure ====================================
@@ -188,14 +201,14 @@ Open the MR in the web page; its text is in $HERE/mr.description.md."
 guided() {	# issue|mr
 	local a what
 	if [ -f "$HERE/$1.url" ]; then echo "$1: already done: $(cat "$HERE/$1.url")"; return; fi
-	if [ "$1" = issue ]; then what="[f]ile the issue"; else what="[p]ush and open the MR, [v]iew the patch"; fi
+	if [ "$1" = issue ]; then what="[f]ile the issue"; else what="[p]ush and open the MR, [v]iew the patches"; fi
 	while :; do
 		show_step "$1"
 		a=$(ask "$what, [e]dit message, [s]kip, [q]uit?")
 		case $1$a in
 			issuef) file_issue; return;;
 			mrp) push_mr; return;;
-			mrv) less "$HERE"/0001-*.patch;;
+			mrv) cat "$HERE"/000*.patch | less;;
 			issuee|mre) edit_message "$1";;
 			issues|mrs) return;;
 			issueq|mrq) exit 0;;
@@ -211,8 +224,8 @@ git -C "$TREE" ls-remote fork >/dev/null 2>&1 || die "the fork moebius/abuild is
 echo "== checking the branch against the verified commit and the patch here"
 [ "$(git -C "$TREE" rev-parse "$BRANCH")" = "$SHA" ] || die "$BRANCH is no longer at $SHA"
 [ "$(git -C "$TREE" log -p --reverse "$BASE..$SHA" | git patch-id --stable | cut -d' ' -f1)" = \
-  "$(git patch-id --stable < "$(echo "$HERE"/0001-*.patch)" | cut -d' ' -f1)" ] ||
-	die "$BRANCH no longer matches the patch"
+  "$(cat "$HERE"/000*.patch | git patch-id --stable | cut -d' ' -f1)" ] ||
+	die "$BRANCH no longer matches the patches"
 git -C "$TREE" fetch -q origin master
 r=$(git -C "$TREE" diff --name-only "$BASE" origin/master -- abuild-fetch.c tests/abuild_fetch_test)
 [ -z "$r" ] || die "upstream changed these; rebase first:

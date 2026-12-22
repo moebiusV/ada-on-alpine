@@ -27,6 +27,7 @@ THE SOFTWARE.
 #include <sys/stat.h>
 #include <sys/wait.h>
 
+#include <dirent.h>
 #include <err.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -90,6 +91,19 @@ static void share_lockfile(int fd, const char *destdir)
 		fchmod(fd, 0660);
 }
 
+/* On NFS, a lookup that failed before we got the lock can still be cached,
+   hiding a file that another client has downloaded since.  Reading the
+   directory makes the client look again. */
+static void refresh_dir(const char *destdir)
+{
+	DIR *dir = opendir(destdir);
+
+	if (dir != NULL) {
+		readdir(dir);
+		closedir(dir);
+	}
+}
+
 static int acquire_lock(const char *lockfile, const char *destdir)
 {
 	int lockfd, i, r;
@@ -146,6 +160,7 @@ int fetch(char *url, const char *destdir, bool insecure)
 	snprintf(partfile, sizeof(partfile), "%s.part", outfile);
 
 	lockfd = acquire_lock(lockfile, destdir);
+	refresh_dir(destdir);
 
 	if (access(outfile, F_OK) == 0)
 		goto fetch_done;

@@ -1,0 +1,56 @@
+From 6cf9c9a9014727831554f896748d50e9e76b2d72 Mon Sep 17 00:00:00 2001
+From: David Walther <tederific@gmail.com>
+Date: Tue, 22 Dec 2026 04:00:08 -0700
+Subject: [PATCH 2/2] abuild-fetch: reread the directory after getting the lock
+
+When clients share distfiles over NFS, a client can still have a failed
+lookup of the file cached after it gets the lock, and then downloads a
+file that another client has just finished.  Open and read the directory
+first, which makes the client look again.
+---
+ abuild-fetch.c | 15 +++++++++++++++
+ 1 file changed, 15 insertions(+)
+
+diff --git a/abuild-fetch.c b/abuild-fetch.c
+index 8f2dffa..797509f 100644
+--- a/abuild-fetch.c
++++ b/abuild-fetch.c
+@@ -27,6 +27,7 @@ THE SOFTWARE.
+ #include <sys/stat.h>
+ #include <sys/wait.h>
+ 
++#include <dirent.h>
+ #include <err.h>
+ #include <errno.h>
+ #include <fcntl.h>
+@@ -90,6 +91,19 @@ static void share_lockfile(int fd, const char *destdir)
+ 		fchmod(fd, 0660);
+ }
+ 
++/* On NFS, a lookup that failed before we got the lock can still be cached,
++   hiding a file that another client has downloaded since.  Reading the
++   directory makes the client look again. */
++static void refresh_dir(const char *destdir)
++{
++	DIR *dir = opendir(destdir);
++
++	if (dir != NULL) {
++		readdir(dir);
++		closedir(dir);
++	}
++}
++
+ static int acquire_lock(const char *lockfile, const char *destdir)
+ {
+ 	int lockfd, i, r;
+@@ -146,6 +160,7 @@ int fetch(char *url, const char *destdir, bool insecure)
+ 	snprintf(partfile, sizeof(partfile), "%s.part", outfile);
+ 
+ 	lockfd = acquire_lock(lockfile, destdir);
++	refresh_dir(destdir);
+ 
+ 	if (access(outfile, F_OK) == 0)
+ 		goto fetch_done;
+-- 
+2.47.3
+
