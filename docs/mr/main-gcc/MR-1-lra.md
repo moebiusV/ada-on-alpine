@@ -17,11 +17,12 @@ but not on the 15 branch.
 Tested:
 - x86: this branch builds natively with a full bootstrap; stage 2 and 3
   compare equal.
-- armv7 (QEMU), cross compiler from this branch: the PR 118164 program,
-  compiled at -Os with the flag, runs.
-- armv7 (QEMU), cross compiler with these and the Ada patches of the
-  follow-up MR: the program raises STORAGE_ERROR with gcc-gnat 15.2.0-r9 and
-  runs with the patches at -O1, -Os and -O2.  In gprbuild's binder file,
-  accesses below sp go from 2 to 0 at -Os and from 4 to 0 at -O2.
+- armv7: the PR 118164 program, compiled with -Os
+  -fstack-clash-protection, runs.
+- armv7, with these and the Ada patches of the follow-up MR:
+  `gprbuild --version` raises STORAGE_ERROR when built with the current
+  compiler, but runs properly when built with the patches, at -O1, -Os and
+  -O2.  The patched compiler no longer emits any access below sp in
+  gprbuild's binder file.
 
 Not tested: native armv7 or armhf packages.

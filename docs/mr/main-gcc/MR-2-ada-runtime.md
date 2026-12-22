@@ -45,8 +45,9 @@ linked to libgnat must be rebuilt: that is gcc-gnat and testing/gprbuild.
   compare equal); the installed packages pass 13 checks of clocks, delays,
   timed entry calls, select, socket receive timeouts and Execution_Time.
 - An earlier form of 0052, with 0053, on armv7, armhf, s390x and riscv64:
-  cross-built packages pass the same checks under QEMU.
-- 0054: cross compilers for s390x and riscv64; a program using unbounded
-  strings gives the expected output under qemu-user, and VSS builds.
+  the packages pass the same checks.
+- 0054 on s390x and riscv64: a program using unbounded strings gives the
+  expected output, and VSS builds.
 
-Not tested: a native build of all three commits together.
+Not tested: a native build of all three commits together, or native
+packages for armv7, armhf, s390x and riscv64.

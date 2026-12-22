@@ -39,10 +39,9 @@ bugs, not for gprbuild:
    full smoke test cannot run on x86.
 
 Tested: apkbuild-lint is clean. `abuild -r` passes on x86_64, x86,
-aarch64, ppc64le, s390x, riscv64 and loongarch64, natively (x86_64 and x86
-on an x86_64 host, the others under QEMU user mode), in clean alpine:edge
-containers against the stock gcc-gnat 15.2.0-r9 and abuild 3.19.0_rc1-r0
-from edge, i.e. what the builders have:
+aarch64, ppc64le, s390x, riscv64 and loongarch64, in clean alpine:edge
+containers with the current compiler and abuild from edge, i.e. what the
+builders have:
 
     x86_64, x86            2 min   (x86: --version only)
     aarch64               46 min   check(): hello built and run
