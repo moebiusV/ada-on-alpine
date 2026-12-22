@@ -1,0 +1,45 @@
+From 46855e51d6cfe0f36149bd8d24870cb7f0384522 Mon Sep 17 00:00:00 2001
+From: David Walther <tederific@gmail.com>
+Date: Mon, 21 Dec 2026 17:45:17 -0700
+Subject: [PATCH 0/4] ada: time on 32-bit musl, and two Makefile.rtl gaps
+
+AdaCore's System.C_Time takes the time types from the C compiler, but the
+runtime imports clock_gettime, nanosleep, select and others by their plain
+names, which on 32-bit musl take a 32-bit time_t.
+
+1/4 is the small fix: describe the ABI the imports really reach.  It works
+until 2038.  2/4 calls the time64 functions by name instead, which lasts.
+3/4 and 4/4 are two gaps in Makefile.rtl found on the way.
+
+The patches were written with an AI assistant and are marked Assisted-by.
+Together they are larger than the AI policy currently allows; I am raising
+that with you rather than hiding it.
+
+Testing: not yet built or tested in this form.
+
+David Walther (4):
+  ada: Describe musl's 32-bit time_t ABI where headers redirect
+    [PR114065]
+  ada: Call musl's time64 functions by name [PR114065]
+  ada: Enable Ada.Execution_Time on Arm, RISC-V and S/390 Linux
+  ada: Use shared Unbounded strings on s390x and riscv64 Linux
+
+ gcc/ada/Makefile.rtl                 | 27 +++++++++++++++++++---
+ gcc/ada/libgnarl/a-exetim__posix.adb |  5 +++-
+ gcc/ada/libgnarl/s-osinte__linux.ads | 13 ++++++++---
+ gcc/ada/libgnat/g-socthi.ads         |  4 +++-
+ gcc/ada/libgnat/s-c_time.ads         | 13 +++++++++++
+ gcc/ada/libgnat/s-optide.adb         |  4 +++-
+ gcc/ada/libgnat/s-osprim__posix.adb  |  5 +++-
+ gcc/ada/s-oscons-tmplt.c             | 32 ++++++++++++++++++++++++++
+ gcc/testsuite/gnat.dg/exetim1.adb    | 11 +++++++++
+ gcc/testsuite/gnat.dg/time64_1.adb   | 34 ++++++++++++++++++++++++++++
+ 10 files changed, 138 insertions(+), 10 deletions(-)
+ create mode 100644 gcc/testsuite/gnat.dg/exetim1.adb
+ create mode 100644 gcc/testsuite/gnat.dg/time64_1.adb
+
+
+base-commit: 59770542986747730b827d0c1734bfbafebee92a
+-- 
+2.47.3
+
