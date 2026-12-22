@@ -18,6 +18,8 @@ gcc/ada/ChangeLog:
 
 	* Makefile.rtl (s390x-linux, riscv64-linux): Use the atomic
 	primitives target pairs.
+
+Signed-off-by: David Walther <tederific@gmail.com>
 ---
  gcc/ada/Makefile.rtl | 15 +++++++++++++++
  1 file changed, 15 insertions(+)

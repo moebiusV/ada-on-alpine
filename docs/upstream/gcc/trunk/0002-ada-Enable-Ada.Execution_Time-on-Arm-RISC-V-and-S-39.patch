@@ -17,6 +17,8 @@ gcc/ada/ChangeLog:
 gcc/testsuite/ChangeLog:
 
 	* gnat.dg/exetim1.adb: New test.
+
+Signed-off-by: David Walther <tederific@gmail.com>
 ---
  gcc/ada/Makefile.rtl              | 12 +++++++++---
  gcc/testsuite/gnat.dg/exetim1.adb | 11 +++++++++++

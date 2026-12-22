@@ -39,6 +39,8 @@ gcc/testsuite/ChangeLog:
 
 	PR ada/114065
 	* gnat.dg/time64_1.adb: New test.
+
+Signed-off-by: David Walther <tederific@gmail.com>
 ---
  gcc/ada/adaint.c                     | 52 ++++++++++++++++++++++++++++
  gcc/ada/libgnarl/a-exetim__posix.adb |  5 ++-
