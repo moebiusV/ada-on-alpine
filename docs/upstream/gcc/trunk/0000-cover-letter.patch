@@ -20,9 +20,9 @@ on arm/riscv/s390, and shared Ada.Strings.Unbounded on s390x/riscv64.
 Testing:
 - x86_64-pc-linux-gnu: full 3-stage bootstrap (--enable-languages=c,ada
   --disable-multilib; stage 2 and stage 3 compare equal); check-gnat:
-  3785 passes, 2 failures (lto8, test_prio) which also fail identically
-  on an unpatched build; check-acats: 2577 passes, 1 failure (c394001)
-  currently being re-verified on patched rerun.
+  3785 passes, 2 failures (lto8, test_prio) which fail the same way with
+  libada rebuilt without the series; check-acats: 2577 passes, 1 failure
+  (c394001), which passed when chapter c3 was run again.
 - i586-alpine-linux-musl (c,ada, with Alpine musl build patches): builds
   cleanly; new tests gnat.dg/time64_1.adb and gnat.dg/exetim1.adb pass;
   check-gnat: 3777 passes.
