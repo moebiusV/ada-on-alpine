@@ -12,8 +12,9 @@ Active recovery handoff: `/home/matthew/claude/HANDOFF-ada-on-alpine-2026-12-24.
 ## Follow-up
 
 - `testing/gprbuild` `26.0.0` (`gprbuild-26`, `docs/mr/gprbuild/MR2.md`):
-  staged in `~/claude/ada-scratch/submit-gprbuild-26/`. Do not touch while
-  completing `!114443`.
+  rebased 2026-12-24 (`8a27546e`), staged in
+  `~/claude/ada-scratch/submit-gprbuild-26/`, on hold until shown on every
+  enabled arch.
 - The upstream GCC series has not been sent. Recheck it against the
   `PR ada/114065` commits of 2026-10-26 before mailing.
 - Remaining Ada toolchain aports follow in staged chunks after `gprbuild 26.0.0`
