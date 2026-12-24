@@ -58,4 +58,4 @@ in the first commit.
 32-bit x86 Debian, GCC 16.2.0, `_TIME_BITS=64`: unpatched, all six test
 programs raise `CONSTRAINT_ERROR`; with 0052 all pass. 0052 first failed to
 compile there (`gettimeofday` undeclared); added `#include <sys/time.h>`.
-Branch is now `c7337fa1`. The include is now in the series in `docs/upstream/gcc/` (trunk and gcc-16) too.
+Branch was pushed as `0b7a9fc1` to !114443 on 2026-12-24 (later rebased to `2b9ff7d0` on `002400ad`; pipeline #498243/#498244 running). The include is now in the series in `docs/upstream/gcc/` (trunk and gcc-16) too.
