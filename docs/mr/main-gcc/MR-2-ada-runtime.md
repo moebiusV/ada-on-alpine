@@ -46,4 +46,9 @@ in the first commit.
   `qemu-arm` with static and with shared `libgnat` (not on ARM hardware).
 - `x86_64`, native bootstrap: builds, imports the plain names as before,
   and the same programs pass.
-- `armhf` was not built. The GCC testsuite was not run.
+- `aarch64`, `armv7`, `armhf`, `ppc64le`, `s390x`, `riscv64`,
+  `loongarch64`: a C and Ada cross compiler with both patches builds, and
+  `gprbuild` 26.0.0 built with it works under QEMU with the patched libgnat
+  (project build and run). With the stock libgnat `gprconfig` fails on
+  `armv7` and `armhf`.
+- `armhf` was not bootstrapped natively. The GCC testsuite was not run.
