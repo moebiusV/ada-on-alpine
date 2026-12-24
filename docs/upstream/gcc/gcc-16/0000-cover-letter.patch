@@ -36,7 +36,7 @@ David Walther (3):
   ada: Use shared Unbounded strings on s390x and riscv64 Linux
 
  gcc/ada/Makefile.rtl                 | 27 +++++++++++++--
- gcc/ada/adaint.c                     | 52 ++++++++++++++++++++++++++++
+ gcc/ada/adaint.c                     | 53 ++++++++++++++++++++++++++++
  gcc/ada/libgnarl/a-exetim__posix.adb |  5 ++-
  gcc/ada/libgnarl/s-osinte__linux.ads | 13 +++++--
  gcc/ada/libgnat/g-socthi.ads         |  4 ++-
@@ -46,7 +46,7 @@ David Walther (3):
  gcc/ada/s-oscons-tmplt.c             | 39 +++++++++++++++++++++
  gcc/testsuite/gnat.dg/exetim1.adb    | 11 ++++++
  gcc/testsuite/gnat.dg/time64_1.adb   | 34 ++++++++++++++++++
- 11 files changed, 197 insertions(+), 10 deletions(-)
+ 11 files changed, 198 insertions(+), 10 deletions(-)
  create mode 100644 gcc/testsuite/gnat.dg/exetim1.adb
  create mode 100644 gcc/testsuite/gnat.dg/time64_1.adb
 

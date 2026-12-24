@@ -42,7 +42,7 @@ gcc/testsuite/ChangeLog:
 
 Signed-off-by: David Walther <tederific@gmail.com>
 ---
- gcc/ada/adaint.c                     | 52 ++++++++++++++++++++++++++++
+ gcc/ada/adaint.c                     | 53 ++++++++++++++++++++++++++++
  gcc/ada/libgnarl/a-exetim__posix.adb |  5 ++-
  gcc/ada/libgnarl/s-osinte__linux.ads | 13 +++++--
  gcc/ada/libgnat/g-socthi.ads         |  4 ++-
@@ -51,14 +51,14 @@ Signed-off-by: David Walther <tederific@gmail.com>
  gcc/ada/libgnat/s-osprim__posix.adb  |  5 ++-
  gcc/ada/s-oscons-tmplt.c             | 39 +++++++++++++++++++++
  gcc/testsuite/gnat.dg/time64_1.adb   | 34 ++++++++++++++++++
- 9 files changed, 162 insertions(+), 7 deletions(-)
+ 9 files changed, 163 insertions(+), 7 deletions(-)
  create mode 100644 gcc/testsuite/gnat.dg/time64_1.adb
 
 diff --git a/gcc/ada/adaint.c b/gcc/ada/adaint.c
 index 7147b03f..9fc6c521 100644
 --- a/gcc/ada/adaint.c
 +++ b/gcc/ada/adaint.c
-@@ -420,6 +420,58 @@ __gnat_current_time (void)
+@@ -420,6 +420,59 @@ __gnat_current_time (void)
    return (OS_Time) res;
  }
  
@@ -74,6 +74,7 @@ index 7147b03f..9fc6c521 100644
 +
 +#include <pthread.h>
 +#include <sys/select.h>
++#include <sys/time.h>
 +
 +int
 +__gnat_clock_gettime (int clock_id, struct timespec *tp)
