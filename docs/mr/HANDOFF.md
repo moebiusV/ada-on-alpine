@@ -5,7 +5,7 @@ Active recovery handoff: `/home/matthew/claude/HANDOFF-ada-on-alpine-2026-12-24.
 | # | Repository | Branch | Description | Status (2026-12-24) |
 |---|---|---|---|---|
 | 1 | `alpine/aports` (`!114442`) | `gcc-lra-pr120424` | `docs/mr/main-gcc/MR-1-lra.md` | **Merged** (and included in GCC 16.2.0) |
-| 2 | `alpine/aports` (`!114443`) | `gcc-ada-runtime-g16` | `docs/mr/main-gcc/MR-2-ada-runtime.md` | **Verified on GCC 16.2.0, staged, not pushed** (`c7337fa1`; also built on all other arches as a cross compiler; 32-bit glibc `_TIME_BITS=64` tested on Debian, which needed `#include <sys/time.h>` in 0052): David runs `~/claude/ada-scratch/submit-gcc-ada-runtime-g16/push-mr.sh`. All further `main/gcc` patches for the Ada work go in this MR. |
+| 2 | `alpine/aports` (`!114443`) | `gcc-ada-runtime-g16` | `docs/mr/main-gcc/MR-2-ada-runtime.md` | **Verified on GCC 16.2.0, staged, not pushed** (`5e42a2b7`; also built on all other arches as a cross compiler; 32-bit glibc `_TIME_BITS=64` tested on Debian, which needed `#include <sys/time.h>` in 0052): David runs `~/claude/ada-scratch/submit-gcc-ada-runtime-g16/push-mr.sh`. All further `main/gcc` patches for the Ada work go in this MR. |
 | 3 | `alpine/abuild` (`!594`) | `arch-default-conf-v2` | `docs/mr/abuild/MR.md` | **Open, pipeline green**, awaiting review |
 | 4 | `alpine/aports` (`!114444`) | `gprbuild-maintainer` | `docs/mr/gprbuild/MR1.md` | **Merged** |
 

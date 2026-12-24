@@ -7,8 +7,8 @@ they are gone from here. Two commits remain:
 **main/gcc: fix GNAT clocks and delays on 32-bit musl**
 
 On 32-bit musl (`x86`, `armv7`, `armhf`), `Ada.Calendar.Clock` and
-`Ada.Real_Time.Clock` return garbage or raise `CONSTRAINT_ERROR`, and
-delays and timed entry calls can hang or spin. With gcc 16.2.0-r1 on `x86`,
+`Ada.Real_Time.Clock` return garbage or raise `CONSTRAINT_ERROR`.
+Delays and timed entry calls use the same legacy functions. With gcc 16.2.0-r1 on `x86`,
 a program using a clock or delay raises
 `CONSTRAINT_ERROR : s-c_time.adb:129 overflow check failed`.
 
