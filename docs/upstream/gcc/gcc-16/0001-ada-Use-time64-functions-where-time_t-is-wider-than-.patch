@@ -8,8 +8,8 @@ On 32-bit musl, and on 32-bit glibc with _TIME_BITS=64, the plain names
 clock_gettime, nanosleep, select and so on are legacy entry points that
 take a 32-bit time_t.  The C headers redirect C callers to the time64
 ones, which an Ada pragma Import cannot see, so System.C_Time passes
-64-bit structures to the legacy functions: clocks return garbage, delays
-take years and timed waits spin on EINVAL.
+64-bit structures to the legacy functions.  With GCC 16.2.0 on 32-bit
+x86, reading a clock then raises CONSTRAINT_ERROR.
 
 Import __gnat_ wrappers from adaint.c, compiled against the headers, when
 the new System.OS_Constants.TIME64_REDIRECTED is set.  Give the Ada

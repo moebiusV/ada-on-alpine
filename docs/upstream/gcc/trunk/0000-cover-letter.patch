@@ -9,7 +9,8 @@ select, gettimeofday, and clock_getres by their plain symbol names.  On
 32-bit musl (and 32-bit glibc with _TIME_BITS=64), those are the legacy
 32-bit time_t entry points; only C headers redirect callers to the
 __*_time64 functions.  Ada calls therefore pass a 64-bit struct to a
-32-bit entry point, so clocks return garbage and timed waits spin.
+32-bit entry point; with GCC 16.2.0, reading a clock then raises
+CONSTRAINT_ERROR.
 
 Patch 1/3 routes those calls through small C wrappers in adaint.c when
 time64 header redirection is active and derives the timespec layout from
