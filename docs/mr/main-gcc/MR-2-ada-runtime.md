@@ -52,3 +52,10 @@ in the first commit.
   (project build and run). With the stock libgnat `gprconfig` fails on
   `armv7` and `armhf`.
 - `armhf` was not bootstrapped natively. The GCC testsuite was not run.
+
+## 2026-12-24: glibc test
+
+32-bit x86 Debian, GCC 16.2.0, `_TIME_BITS=64`: unpatched, all six test
+programs raise `CONSTRAINT_ERROR`; with 0052 all pass. 0052 first failed to
+compile there (`gettimeofday` undeclared); added `#include <sys/time.h>`.
+Branch is now `c7337fa1`. The series in `docs/upstream/gcc/` still lacks the include.
