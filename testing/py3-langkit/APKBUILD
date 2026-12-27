@@ -9,7 +9,9 @@ license="Apache-2.0 WITH LLVM-exception"
 depends="python3 py3-mako py3-yaml py3-funcy py3-docutils py3-e3-core"
 makedepends="py3-setuptools py3-build py3-installer py3-wheel python3-dev"
 subpackages="$pkgname-pyc:pyc:noarch"
-source="langkit-$pkgver.tar.gz::https://github.com/AdaCore/langkit/archive/refs/tags/v$pkgver.tar.gz"
+source="langkit-$pkgver.tar.gz::https://github.com/AdaCore/langkit/archive/refs/tags/v$pkgver.tar.gz
+	gnat16-accessibility.patch
+	"
 builddir="$srcdir/langkit-$pkgver"
 
 build() {
@@ -25,4 +27,5 @@ package() {
 
 sha512sums="
 e96aaf4c9b351166ee544f0e7ded0999e171f660e7b12b664e23913d6e7805ca5792890ffd228ab7a819c5939080f4e6ef2f3e2b75bd8ca722d703f45203388f  langkit-26.0.0.tar.gz
+5a2fdd04ea6f07f224e6624fde26d85f4bcf601c4b85196e5fb60bf2df79a1fcedbf1ee14dc07bbfaf181d63032b2e4375f16366bdcafff77f32d235f3f076f3  gnat16-accessibility.patch
 "

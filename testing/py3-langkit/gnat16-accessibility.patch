@@ -1,0 +1,62 @@
+From b1d584d75e265d3f4a0f5cd937d4f40913c5c95a Mon Sep 17 00:00:00 2001
+From: Eric Botcazou <ebotcazou@adacore.com>
+Date: Wed, 10 Dec 2025 20:30:06 +0100
+Subject: [PATCH] Fix a few illegal Ada 2012 constructs now spotted by the
+ compiler
+
+They are illegal per RM 6.4.1(6.4): In a function call, the accessibility
+level of the actual object for each explicitly aliased parameter shall not
+be statically deeper than the accessibility level of the master of the call.
+
+The fix is to make more parameters explicitly aliased.
+
+Issue: eng/toolchain/gnat#1696
+---
+ langkit/support/langkit_support-prettier_utils.adb      | 4 ++--
+ lkt/bootstrap/src/liblktlang_support-prettier_utils.adb | 4 ++--
+ 2 files changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/langkit/support/langkit_support-prettier_utils.adb b/langkit/support/langkit_support-prettier_utils.adb
+index 24b106fa4..1ec2fdd3a 100644
+--- a/langkit/support/langkit_support-prettier_utils.adb
++++ b/langkit/support/langkit_support-prettier_utils.adb
+@@ -32,7 +32,7 @@ package body Langkit_Support.Prettier_Utils is
+    function Lookup
+      (Source_Name : Unbounded_String;
+       Symbols     : Symbol_Table;
+-      Symbol_Map  : in out Symbol_Parsing_Maps.Map)
++      Symbol_Map  : aliased in out Symbol_Parsing_Maps.Map)
+       return Symbol_Parsing_Maps.Reference_Type;
+    --  Return a reference to the entry in ``Symbol_Map`` corresponding to the
+    --  ```Source_Name`` symbol (converted to a ``Symbol_Type`` using
+@@ -535,7 +535,7 @@ package body Langkit_Support.Prettier_Utils is
+    function Lookup
+      (Source_Name : Unbounded_String;
+       Symbols     : Symbol_Table;
+-      Symbol_Map  : in out Symbol_Parsing_Maps.Map)
++      Symbol_Map  : aliased in out Symbol_Parsing_Maps.Map)
+       return Symbol_Parsing_Maps.Reference_Type
+    is
+       Symbol   : constant Symbol_Type :=
+diff --git a/lkt/bootstrap/src/liblktlang_support-prettier_utils.adb b/lkt/bootstrap/src/liblktlang_support-prettier_utils.adb
+index b0e382fab..0ede87f76 100644
+--- a/lkt/bootstrap/src/liblktlang_support-prettier_utils.adb
++++ b/lkt/bootstrap/src/liblktlang_support-prettier_utils.adb
+@@ -32,7 +32,7 @@ package body Liblktlang_Support.Prettier_Utils is
+    function Lookup
+      (Source_Name : Unbounded_String;
+       Symbols     : Symbol_Table;
+-      Symbol_Map  : in out Symbol_Parsing_Maps.Map)
++      Symbol_Map  : aliased in out Symbol_Parsing_Maps.Map)
+       return Symbol_Parsing_Maps.Reference_Type;
+    --  Return a reference to the entry in ``Symbol_Map`` corresponding to the
+    --  ```Source_Name`` symbol (converted to a ``Symbol_Type`` using
+@@ -535,7 +535,7 @@ package body Liblktlang_Support.Prettier_Utils is
+    function Lookup
+      (Source_Name : Unbounded_String;
+       Symbols     : Symbol_Table;
+-      Symbol_Map  : in out Symbol_Parsing_Maps.Map)
++      Symbol_Map  : aliased in out Symbol_Parsing_Maps.Map)
+       return Symbol_Parsing_Maps.Reference_Type
+    is
+       Symbol   : constant Symbol_Type :=
