@@ -1,8 +1,7 @@
 # Maintainer: David Walther <tederific@gmail.com>
 pkgname=adasat
-pkgver=26.0.0_git20260903
-pkgrel=1
-_commit="5d8866bc4547373ff36e461f6d179568fd74b524"
+pkgver=26.0.0
+pkgrel=0
 pkgdesc="Ada static analysis (SAT solving) library"
 url="https://github.com/AdaCore/AdaSAT"
 arch="all"
@@ -16,10 +15,10 @@ subpackages="$pkgname-static"
 # upstream (AdaCore/AdaSAT, src/adasat-vectors.adb).
 # Upstream tests require AdaCore e3 infrastructure.
 options="!check"
-source="adasat-$_commit.tar.gz::https://github.com/AdaCore/AdaSAT/archive/$_commit.tar.gz
+source="adasat-$pkgver.tar.gz::https://github.com/AdaCore/AdaSAT/archive/refs/tags/v$pkgver.tar.gz
 	descriptor-size.patch
 	"
-builddir="$srcdir/AdaSAT-$_commit"
+builddir="$srcdir/AdaSAT-$pkgver"
 
 build() {
 	gprbuild -p -j"${JOBS:-1}" -P adasat.gpr \
@@ -41,9 +40,17 @@ package() {
 		--prefix="$pkgdir"/usr \
 		--sources-subdir=include/adasat \
 		--build-name=relocatable --build-var=LIBRARY_TYPE
+
+	# Move the libraries themselves into usr/lib: abuild's soname tracer
+	# skips symlinks and does not look in subdirectories.
+	for _so in "$pkgdir"/usr/lib/*.relocatable/*.so.*; do
+		[ -f "$_so" ] && [ ! -L "$_so" ] || continue
+		mv -f "$_so" "$pkgdir"/usr/lib/
+		ln -s "../${_so##*/}" "$_so"
+	done
 }
 
 sha512sums="
-bf91c4621f293691b773ea4c8cfbb1472497882a36b7e27708b38e3cf521051ab2fd9170a5187ae40c62150a5a22f0c82e2b5da409cedb0be1e9b5a645e51bcb  adasat-5d8866bc4547373ff36e461f6d179568fd74b524.tar.gz
+f1fa4fd0bce7275175849e3107eab1ff23db08b6890ccb1f2702ad7467d539ad1cf614c6d5652bfd8dff15927d3439f8e5c9f2ce8b398ada5990d6ce2bdfea9b  adasat-26.0.0.tar.gz
 505fd8a511427f86ef7125cf70a2c40c51f43d4c145484801d97dd97dc6c7036bcc13257dccaef9da26efb15bd99fa12830c85a3df0450563be7dbb2ccb1319a  descriptor-size.patch
 "

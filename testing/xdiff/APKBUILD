@@ -5,9 +5,8 @@
 # must be gprinstalled separately -- else consumers (ada_language_server) fail
 # with `imported project file "c_xdiff" not found`.
 pkgname=xdiff
-pkgver=26.0.0_git20260916
-pkgrel=1
-_commit="e32aba349aeb9b888ef9d7a4b3fe0ffb5973e985"
+pkgver=26.0.0
+pkgrel=0
 pkgdesc="Ada bindings for the xdiff diff library"
 url="https://github.com/AdaCore/xdiff"
 arch="all"
@@ -16,8 +15,7 @@ depends="libgnat"
 makedepends="gcc-gnat gprbuild build-base"
 # No upstream test suite.
 options="!check"
-source="xdiff-$_commit.tar.gz::https://github.com/AdaCore/xdiff/archive/$_commit.tar.gz"
-builddir="$srcdir/xdiff-$_commit"
+source="xdiff-$pkgver.tar.gz::https://github.com/AdaCore/xdiff/archive/refs/tags/v$pkgver.tar.gz"
 subpackages="$pkgname-static"
 
 build() {
@@ -39,21 +37,16 @@ package() {
 	gprinstall -p -f -P src/c_xdiff/c_xdiff.gpr -XLIBRARY_TYPE=relocatable \
 		--prefix="$pkgdir"/usr --build-name=relocatable --build-var=LIBRARY_TYPE
 
-	# gprinstall leaves the versioned SONAMEs (xdiff.so.1.0.0, xdiff_ada.so.1.0.0)
-	# as relative symlinks into the <build-name>/ subdirs. abuild's soname tracer
-	# runs `scanelf --soname` NON-recursively over usr/lib and skips symlinks, so
-	# those SONAMEs would go unlisted and it errors "xdiff.so.1.0.0: path not
-	# found". Promote them to real files at the top of usr/lib (same dereference
-	# as gnatcoll's rsync -aL).
-	for _so in "$pkgdir"/usr/lib/*.so.[0-9]*; do
-		[ -L "$_so" ] || continue
-		_target=$(readlink -f "$_so")
-		rm -f "$_so"
-		mv "$_target" "$_so"
-		ln -s "/usr/lib/$(basename "$_so")" "$_target"
+
+	# Move the libraries themselves into usr/lib: abuild's soname tracer
+	# skips symlinks and does not look in subdirectories.
+	for _so in "$pkgdir"/usr/lib/*.relocatable/*.so.*; do
+		[ -f "$_so" ] && [ ! -L "$_so" ] || continue
+		mv -f "$_so" "$pkgdir"/usr/lib/
+		ln -s "../${_so##*/}" "$_so"
 	done
 }
 
 sha512sums="
-30e7e49a7a135f49e2285b3a31153506b27dd4dcfd574bea99dbaa3d1209001b5f66643fa08e0bd5557c77be6e39c3e6d9f1628ab5e8324399ef3514b0caad0e  xdiff-e32aba349aeb9b888ef9d7a4b3fe0ffb5973e985.tar.gz
+acc65e4675cc6a84bb6fc543c326f4afabb2a019d59678e37fdb58302789e3975bb1552a208ca0c0b5e652ec77069873895b5b266435b8c0afa65f0c4942e54d  xdiff-26.0.0.tar.gz
 "

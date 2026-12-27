@@ -1,8 +1,7 @@
 # Maintainer: David Walther <tederific@gmail.com>
 pkgname=gnatcoll-db
-pkgver=26.0.0_git20260518
-pkgrel=3
-_commit="e43ed894c20c69544882e28eb8c75f7eafe14c08"
+pkgver=26.0.0
+pkgrel=0
 pkgdesc="GNAT Components Collection database components (SQL, SQLite)"
 url="https://github.com/AdaCore/gnatcoll-db"
 arch="all"
@@ -12,10 +11,9 @@ makedepends="gcc-gnat gprbuild gnatcoll gnatcoll-static xmlada xmlada-static bui
 subpackages="$pkgname-static"
 # No upstream test suite; external-SQLite linkage is asserted in package().
 options="!check"
-source="gnatcoll-db-$_commit.tar.gz::https://github.com/AdaCore/gnatcoll-db/archive/$_commit.tar.gz
+source="gnatcoll-db-$pkgver.tar.gz::https://github.com/AdaCore/gnatcoll-db/archive/refs/tags/v$pkgver.tar.gz
 	close-virtual-table-statements.patch
 "
-builddir="$srcdir/gnatcoll-db-$_commit"
 
 # GNATCOLL_SQLITE=external links gnatcoll_sqlite against the system libsqlite3
 # (Alpine's sqlite-libs), not against the amalgamation bundled in the source.
@@ -25,21 +23,23 @@ builddir="$srcdir/gnatcoll-db-$_commit"
 # (FTS3/4/5, RTREE, GEOPOLY, JSON, math, session, unlock-notify, ...) and gets
 # Alpine's updates.  Consumers link -lsqlite3 (the installed project says so).
 _sqlite="GNATCOLL_SQLITE=external"
+# version_information is a "0.0" placeholder, which would end up in the sonames
+_version="GNATCOLL_VERSION=$pkgver"
 
 # sqlite imports gnatcoll_sql, so sql must be installed before sqlite builds.
 _install() {
 	local dest="$1"
-	make -C sql ENABLE_SHARED=yes install prefix="$dest"
+	make -C sql ENABLE_SHARED=yes $_version install prefix="$dest"
 	export GPR_PROJECT_PATH="$dest/share/gpr"
-	make -C sqlite ENABLE_SHARED=yes $_sqlite install prefix="$dest"
+	make -C sqlite ENABLE_SHARED=yes $_version $_sqlite install prefix="$dest"
 }
 
 build() {
 	# ENABLE_SHARED=yes builds static + relocatable + static-pic.
-	make -C sql ENABLE_SHARED=yes PROCESSORS="${JOBS:-1}"
-	make -C sql ENABLE_SHARED=yes install prefix="$srcdir"/stage
+	make -C sql ENABLE_SHARED=yes $_version PROCESSORS="${JOBS:-1}"
+	make -C sql ENABLE_SHARED=yes $_version install prefix="$srcdir"/stage
 	export GPR_PROJECT_PATH="$srcdir"/stage/share/gpr
-	make -C sqlite ENABLE_SHARED=yes $_sqlite PROCESSORS="${JOBS:-1}"
+	make -C sqlite ENABLE_SHARED=yes $_version $_sqlite PROCESSORS="${JOBS:-1}"
 }
 
 package() {
@@ -52,18 +52,17 @@ package() {
 	grep -q -- '-lsqlite3' "$pkgdir"/usr/share/gpr/gnatcoll_sqlite.gpr
 	test ! -e "$pkgdir"/usr/include/gnatcoll_sqlite/sqlite3.c
 
-	# Move versioned SONAME targets to /usr/lib so abuild's non-recursive
-	# scanelf traces them without duplicating the .so binaries.
-	for _so in "$pkgdir"/usr/lib/*.so.*; do
-		[ -L "$_so" ] || continue
-		_target=$(readlink -f "$_so")
-		rm -f "$_so"
-		mv "$_target" "$_so"
-		ln -s "/usr/lib/$(basename "$_so")" "$_target"
+
+	# Move the libraries themselves into usr/lib: abuild's soname tracer
+	# skips symlinks and does not look in subdirectories.
+	for _so in "$pkgdir"/usr/lib/*.relocatable/*.so.*; do
+		[ -f "$_so" ] && [ ! -L "$_so" ] || continue
+		mv -f "$_so" "$pkgdir"/usr/lib/
+		ln -s "../${_so##*/}" "$_so"
 	done
 }
 
 sha512sums="
-744665b06546f0f9fce87fe8ca1402bf1cdc5cfb43cfc362d57b38c4aa95d6b32ae2c0dab6c82522558a716639bd6e26dd6c859849958ea9feb8f5b56f9f533a  gnatcoll-db-e43ed894c20c69544882e28eb8c75f7eafe14c08.tar.gz
+80618b6abd7bbadaf4dbfa2d733d32bbc11a93ef125e500574b002c5b5ca3a2491320cf4ef497a9b0e3bdd8cead27a3c9dc6fee9fc8643a5d74ab249ec10b9db  gnatcoll-db-26.0.0.tar.gz
 5c9a6ad7ea9c35c7ec99d55774975aaad82defbea8fb50b7f47fcdf3aa379fd3eed2475ea2064b8602aff9f3aa0a55b0ac61004b746a681861812911ef8058f4  close-virtual-table-statements.patch
 "

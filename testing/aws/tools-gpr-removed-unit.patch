@@ -1,0 +1,33 @@
+From a923fbee3b5088b3c270d34175115ecb6467c986 Mon Sep 17 00:00:00 2001
+From: Pascal Obry <obry@adacore.com>
+Date: Thu, 4 Jun 2026 19:07:03 +0200
+Subject: [PATCH] tools.gpr: Remove reference to a now removed unit.
+
+This unit was removed in commit d0b8dbd.
+
+no-issue-check
+---
+ tools/tools.gpr | 3 +--
+ 1 file changed, 1 insertion(+), 2 deletions(-)
+
+diff --git a/tools/tools.gpr b/tools/tools.gpr
+index e6e502afa..dabe8f7a6 100644
+--- a/tools/tools.gpr
++++ b/tools/tools.gpr
+@@ -1,7 +1,7 @@
+ ------------------------------------------------------------------------------
+ --                              Ada Web Server                              --
+ --                                                                          --
+---                     Copyright (C) 2003-2020, AdaCore                     --
++--                     Copyright (C) 2003-2026, AdaCore                     --
+ --                                                                          --
+ --  This is free software;  you can redistribute it  and/or modify it       --
+ --  under terms of the  GNU General Public License as published  by the     --
+@@ -42,7 +42,6 @@ project Tools is
+                for Locally_Removed_Files use Project'Locally_Removed_Files &
+                  ("wsdl2aws.ads", "wsdl2aws-generator.adb",
+                   "wsdl2aws-generator.ads",  "wsdl2aws-generator-cb.adb",
+-                  "wsdl2aws-generator-name_set.adb",
+                   "wsdl2aws-generator-skel.adb", "wsdl2aws-generator-stub.adb",
+                   "wsdl2aws-main.adb", "wsdl2aws-wsdl-parameters.adb",
+                   "wsdl2aws-wsdl-parameters.ads", "wsdl2aws-wsdl-parser.adb",

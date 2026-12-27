@@ -37,14 +37,12 @@ build() {
 package() {
 	make install-libs-release_static install-libs-release_relocatable DESTDIR="$pkgdir" PREFIX=/usr
 
-	# Move versioned SONAME targets to /usr/lib so abuild's non-recursive
-	# scanelf traces them without duplicating the .so binaries.
-	for _so in "$pkgdir"/usr/lib/*.so.*; do
-		[ -L "$_so" ] || continue
-		_target=$(readlink -f "$_so")
-		rm -f "$_so"
-		mv "$_target" "$_so"
-		ln -s "/usr/lib/$(basename "$_so")" "$_target"
+	# Move the libraries themselves into usr/lib: abuild's soname tracer
+	# skips symlinks and does not look in subdirectories.
+	for _so in "$pkgdir"/usr/lib/*.relocatable/*.so.*; do
+		[ -f "$_so" ] && [ ! -L "$_so" ] || continue
+		mv -f "$_so" "$pkgdir"/usr/lib/
+		ln -s "../${_so##*/}" "$_so"
 	done
 }
 

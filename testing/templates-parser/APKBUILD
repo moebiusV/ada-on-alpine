@@ -5,9 +5,8 @@
 # the Makefile (not bare gprbuild): it passes -XPRJ_TARGET/-XTP_XMLADA/-XVERSION
 # that tp_shared.gpr's external() calls require.
 pkgname=templates-parser
-pkgver=26.0.0_git20260916
-pkgrel=1
-_commit="7c59ed4f1ee371c7d3f420b890e287b72c2473f4"
+pkgver=26.0.0
+pkgrel=0
 pkgdesc="Ada template-parser library (AWS templates engine)"
 url="https://github.com/AdaCore/templates-parser"
 arch="all"
@@ -17,8 +16,7 @@ makedepends="gcc-gnat gprbuild xmlada xmlada-static"
 subpackages="$pkgname-static"
 # No upstream test suite.
 options="!check"
-source="templates-parser-$_commit.tar.gz::https://github.com/AdaCore/templates-parser/archive/$_commit.tar.gz"
-builddir="$srcdir/templates-parser-$_commit"
+source="templates-parser-$pkgver.tar.gz::https://github.com/AdaCore/templates-parser/archive/refs/tags/v$pkgver.tar.gz"
 
 build() {
 	# Use the Makefile, not bare gprbuild: it computes PRJ_TARGET, TP_XMLADA,
@@ -31,18 +29,16 @@ build() {
 package() {
 	make -j1 ENABLE_SHARED=true install-static install-relocatable DESTDIR="$pkgdir" prefix=/usr
 
-	# Dereference the versioned SONAME symlinks (libtemplates_parser-<ver>.so)
-	# that gprinstall leaves pointing into the <build-name>/ subdirs; abuild's
-	# soname tracer skips symlinks (non-recursive scanelf --soname).
-	for _so in "$pkgdir"/usr/lib/*.so.*; do
-		[ -L "$_so" ] || continue
-		_target=$(readlink -f "$_so")
-		rm -f "$_so"
-		mv "$_target" "$_so"
-		ln -s "/usr/lib/$(basename "$_so")" "$_target"
+
+	# Move the libraries themselves into usr/lib: abuild's soname tracer
+	# skips symlinks and does not look in subdirectories.
+	for _so in "$pkgdir"/usr/lib/*.relocatable/*.so.*; do
+		[ -f "$_so" ] && [ ! -L "$_so" ] || continue
+		mv -f "$_so" "$pkgdir"/usr/lib/
+		ln -s "../${_so##*/}" "$_so"
 	done
 }
 
 sha512sums="
-92390985b33fc0e54803877fb7af365797bc86e5b2fb7da71d5672ac96552e53572018c84d037b29bf272a165d2cef99ea01125119d91db534dbfd3e95e3e611  templates-parser-7c59ed4f1ee371c7d3f420b890e287b72c2473f4.tar.gz
+44c97ed71c681af5e042ceb4b14685fc94772b23845569ba8b6a9471714448c40f26994430e6b7c97d9316c4c540307ea004e57c6e715d05fd562da56b37b279  templates-parser-26.0.0.tar.gz
 "

@@ -1,8 +1,7 @@
 # Maintainer: David Walther <tederific@gmail.com>
 pkgname=prettier-ada
-pkgver=25.0.0_git20260915
-pkgrel=1
-_commit="2299fce43c74e7e1dea4ecdef7bc7bcd6ffc8b94"
+pkgver=26.0.0
+pkgrel=0
 pkgdesc="Prettier generic document formatter ported to Ada"
 url="https://github.com/AdaCore/prettier-ada"
 arch="all"
@@ -12,8 +11,7 @@ makedepends="gcc-gnat gprbuild gnatcoll gnatcoll-static vss vss-static"
 subpackages="$pkgname-static"
 # No upstream test suite.
 options="!check"
-source="prettier-ada-$_commit.tar.gz::https://github.com/AdaCore/prettier-ada/archive/$_commit.tar.gz"
-builddir="$srcdir/prettier-ada-$_commit"
+source="prettier-ada-$pkgver.tar.gz::https://github.com/AdaCore/prettier-ada/archive/refs/tags/v$pkgver.tar.gz"
 
 # langkit_support (and thus liblktlang.so) consumes prettier_ada as both a
 # static archive (static consumers) and a shared object (the ctypes Python
@@ -27,8 +25,16 @@ build() {
 package() {
 	make install PREFIX="$pkgdir/usr" LIBRARY_TYPE=static BUILD_MODE=prod
 	make install PREFIX="$pkgdir/usr" LIBRARY_TYPE=relocatable BUILD_MODE=prod
+
+	# Move the libraries themselves into usr/lib: abuild's soname tracer
+	# skips symlinks and does not look in subdirectories.
+	for _so in "$pkgdir"/usr/lib/*.relocatable/*.so.*; do
+		[ -f "$_so" ] && [ ! -L "$_so" ] || continue
+		mv -f "$_so" "$pkgdir"/usr/lib/
+		ln -s "../${_so##*/}" "$_so"
+	done
 }
 
 sha512sums="
-2e39da37adea55ec76338e1b2d521e30a8293187ba6ff15b873d8bd7a407accac06f917e5a39c77b6da3c3e6571f6b3b16578c96c45765b55829ce49022b090f  prettier-ada-2299fce43c74e7e1dea4ecdef7bc7bcd6ffc8b94.tar.gz
+9e3456ae6ebfd168c82f09bd04ada2db1dcff10c805567710af67c667923a8b3c4c230af190e0ba2b05da149d2e4ac5ba7d9f7a753bbff3b3daa1c4895ce7e78  prettier-ada-26.0.0.tar.gz
 "
