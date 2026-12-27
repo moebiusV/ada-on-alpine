@@ -1,8 +1,7 @@
 # Maintainer: David Walther <tederific@gmail.com>
 pkgname=gnatcoll-gmp
-pkgver=26.0.0_git20260722
-pkgrel=1
-_commit="e3c51c1688f5b902306a6afea22d2955239f47a0"
+pkgver=26.0.0
+pkgrel=0
 pkgdesc="GNAT Components Collection – GMP (arbitrary precision) bindings"
 url="https://github.com/AdaCore/gnatcoll-bindings"
 arch="all"
@@ -12,33 +11,41 @@ makedepends="gcc-gnat gprbuild gnatcoll gnatcoll-static gmp-dev"
 subpackages="$pkgname-static"
 # No upstream test suite.
 options="!check"
-source="gnatcoll-bindings-$_commit.tar.gz::https://github.com/AdaCore/gnatcoll-bindings/archive/$_commit.tar.gz"
-builddir="$srcdir/gnatcoll-bindings-$_commit"
+source="gnatcoll-bindings-$pkgver.tar.gz::https://github.com/AdaCore/gnatcoll-bindings/archive/refs/tags/v$pkgver.tar.gz"
+builddir="$srcdir/gnatcoll-bindings-$pkgver"
 
-# The git snapshot's version_information is a "0.0" placeholder; pin the
-# release version explicitly so the generated project/library carry it.
+# The source's version_information is a "0.0" placeholder; pass the version
+# so the generated project and library carry it.
 build() {
 	gprbuild -p -j"${JOBS:-1}" -P gmp/gnatcoll_gmp.gpr \
 		-XLIBRARY_TYPE=static \
-		-XGNATCOLL_VERSION=26.0.0
+		-XGNATCOLL_VERSION=$pkgver
 	gprbuild -p -j"${JOBS:-1}" -P gmp/gnatcoll_gmp.gpr \
 		-XLIBRARY_TYPE=relocatable \
-		-XGNATCOLL_VERSION=26.0.0
+		-XGNATCOLL_VERSION=$pkgver
 }
 
 package() {
 	gprinstall -p -f -P gmp/gnatcoll_gmp.gpr \
-		-XLIBRARY_TYPE=static -XGNATCOLL_VERSION=26.0.0 \
+		-XLIBRARY_TYPE=static -XGNATCOLL_VERSION=$pkgver \
 		--prefix="$pkgdir"/usr \
 		--sources-subdir=include/gnatcoll_gmp \
 		--build-name=static --build-var=LIBRARY_TYPE
 	gprinstall -p -f -P gmp/gnatcoll_gmp.gpr \
-		-XLIBRARY_TYPE=relocatable -XGNATCOLL_VERSION=26.0.0 \
+		-XLIBRARY_TYPE=relocatable -XGNATCOLL_VERSION=$pkgver \
 		--prefix="$pkgdir"/usr \
 		--sources-subdir=include/gnatcoll_gmp \
 		--build-name=relocatable --build-var=LIBRARY_TYPE
+
+	# Move the libraries themselves into usr/lib: abuild's soname tracer
+	# skips symlinks and does not look in subdirectories.
+	for _so in "$pkgdir"/usr/lib/*.relocatable/*.so.*; do
+		[ ! -L "$_so" ] || continue
+		mv -f "$_so" "$pkgdir"/usr/lib/
+		ln -s "../${_so##*/}" "$_so"
+	done
 }
 
 sha512sums="
-58a0bb6171ee8712519ab4586c0915f2071617fd06806006e7b3b6bf7f49592477917419fdeedd37f674412fcd8fa286f8e334c9cb85a6def7dcb33e3aa627f7  gnatcoll-bindings-e3c51c1688f5b902306a6afea22d2955239f47a0.tar.gz
+f65b1043983d89064584f6b540b512425e06e3af7399661aaf4497c047bf0d2f97becd5b88f854894f1f79061ca27c5b7b8e078a2d773999cf838ef31c8f874e  gnatcoll-bindings-26.0.0.tar.gz
 "

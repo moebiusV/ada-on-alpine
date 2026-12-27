@@ -1,8 +1,7 @@
 # Maintainer: David Walther <tederific@gmail.com>
 pkgname=libadagpr
-pkgver=26.0.0_git20260518
+pkgver=26.0.0
 pkgrel=0
-_commit="2781289e9e2bdc31350962211b7ef792d7d31c6f"
 pkgdesc="GPR project-file parser library (the legacy gpr library of gprbuild)"
 # Not named libgpr: Alpine community already has an unrelated libgpr (gRPC).
 # The "ada" in the name tells it apart from that one; libadagpr2 is the newer
@@ -15,8 +14,14 @@ makedepends="gcc-gnat gprbuild xmlada xmlada-static"
 subpackages="$pkgname-static"
 # No upstream test suite.
 options="!check"
-source="gprbuild-$_commit.tar.gz::https://github.com/AdaCore/gprbuild/archive/$_commit.tar.gz"
-builddir="$srcdir/gprbuild-$_commit"
+# The same patches as main gprbuild carries for this library.
+source="gprbuild-$pkgver.tar.gz::https://github.com/AdaCore/gprbuild/archive/refs/tags/v$pkgver.tar.gz
+	0002-fix-generic-formal-parameter-use.patch
+	0003-add-unused-Disable_Linking-attribute.patch
+	0004-fix-memory-leaks.patch
+	0005-fix-toolchain-localization.patch
+	"
+builddir="$srcdir/gprbuild-$pkgver"
 
 prepare() {
 	default_prepare
@@ -57,5 +62,9 @@ package() {
 }
 
 sha512sums="
-cff86ffbbb9cb0c92337ac81dffc37946f61d13a1e066479984d0ca8b28c2bcdf7e38681c8a49b8ec456aa317c23ae026245fffe523dba3527dde417da85aa39  gprbuild-2781289e9e2bdc31350962211b7ef792d7d31c6f.tar.gz
+e5a5dcaf0162154793b23655a9804453498b230a377ae45eabe67f51e15ff69194d98a6b6839fd2ebb0d136e3128e47d296da10ea7be67bec8dbed1d016a1777  gprbuild-26.0.0.tar.gz
+1a3c3433bbba85fcf7fe7bde934293435e66bf433676460b4fc4b5244ac9f34b4a9dde9789418178e564f30c297188c2c7e219ee98c6a03abb60c6ef48cc6b40  0002-fix-generic-formal-parameter-use.patch
+c6d71a4032885e3b9106c077ce8189b34ad6d274c7e3defcbc81461e79b3af98ca8130c14e2b6871eecd5f3af16c6341506a546b7ce17e1b121391f73d8b3e55  0003-add-unused-Disable_Linking-attribute.patch
+88adb20af81e327d6dd07fba01e9e4f5e34ff650aea086dc8a349f5b2a0305dd8914111f921ed2ff1f3db28776ce24de02912b6c01806e64403b979989ba67b8  0004-fix-memory-leaks.patch
+738fbd9364a71be7e079f4f9eee23f593fde8349d37ea395e6f3d27c7f6fae1ddd611c0c96fba575fc0ce053641bd437ed031e78969e35ec06599404d963a772  0005-fix-toolchain-localization.patch
 "

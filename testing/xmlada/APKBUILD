@@ -1,8 +1,7 @@
 # Maintainer: David Walther <tederific@gmail.com>
 pkgname=xmlada
-pkgver=26.0.0_git20260615
-pkgrel=1
-_commit="9823ffb294187897a08b14bbce00743ff647cae1"
+pkgver=26.0.0
+pkgrel=0
 pkgdesc="XML/Ada: XML, schema, and DOM parsing library for Ada"
 url="https://github.com/AdaCore/xmlada"
 arch="all"
@@ -10,8 +9,8 @@ license="GPL-3.0-or-later WITH GCC-exception-3.1"
 depends="libgnat"
 makedepends="gcc-gnat build-base gprbuild which gawk"
 subpackages="$pkgname-static"
-source="xmlada-$_commit.tar.gz::https://github.com/AdaCore/xmlada/archive/$_commit.tar.gz"
-builddir="$srcdir/xmlada-$_commit"
+source="xmlada-$pkgver.tar.gz::https://github.com/AdaCore/xmlada/archive/refs/tags/v$pkgver.tar.gz"
+builddir="$srcdir/xmlada-$pkgver"
 
 build() {
 	# Default --enable-shared builds static + relocatable + static-pic in one
@@ -30,7 +29,15 @@ check() {
 	# GPR_PROJECT_PATH at the staged tree (make test builds statically).
 	DESTDIR="$srcdir"/stage make -j1 install
 	GPR_PROJECT_PATH="$srcdir"/stage/usr/share/gpr make test
-	GPR_PROJECT_PATH="$srcdir"/stage/usr/share/gpr make check
+	# run_test exits 0 even when an output differs.  test_xml and test_schema
+	# are left out: they need the W3C suites, which are not in the tarball.
+	GPR_PROJECT_PATH="$srcdir"/stage/usr/share/gpr make -j1 -C tests tests \
+		TESTS="test_unicode test_state test_date_time test_numbers \
+			test_multiple_xsd test_examples_dom test_examples_sax \
+			test_examples_schema test_base64" \
+		> run_test.log 2>&1 || { cat run_test.log; return 1; }
+	cat run_test.log
+	! grep -q '^DIFF' run_test.log
 }
 
 package() {
@@ -50,5 +57,5 @@ package() {
 }
 
 sha512sums="
-fb5718ee5e3a6932eacbf861aef3d75718e5892cf28ac49697fb589839517e721ff4533ef046ca25ed291af235c9b92d9d5383e3ed4be48a35d789411fc30db4  xmlada-9823ffb294187897a08b14bbce00743ff647cae1.tar.gz
+0c46e2dce18a2040973a5b89b1fb89c838f0784b8f9d8668102006a808eaa7c96cdedd0c2078959b961da360f722d55f60cc195390c80adf5bd3d50e80922543  xmlada-26.0.0.tar.gz
 "

@@ -1,8 +1,7 @@
 # Maintainer: David Walther <tederific@gmail.com>
 pkgname=gnatcoll
-pkgver=26.0.0_git20260915
-pkgrel=1
-_commit="358c384d11ad0d9d26d78744d3a78259c3ce0451"
+pkgver=26.0.0
+pkgrel=0
 pkgdesc="GNAT Components Collection core library"
 url="https://github.com/AdaCore/gnatcoll-core"
 arch="all"
@@ -10,8 +9,8 @@ license="GPL-3.0-or-later WITH GCC-exception-3.1"
 depends="libgnat"
 makedepends="gcc-gnat gprbuild xmlada build-base python3 rsync"
 subpackages="$pkgname-static"
-source="gnatcoll-$_commit.tar.gz::https://github.com/AdaCore/gnatcoll-core/archive/$_commit.tar.gz"
-builddir="$srcdir/gnatcoll-core-$_commit"
+source="gnatcoll-core-$pkgver.tar.gz::https://github.com/AdaCore/gnatcoll-core/archive/refs/tags/v$pkgver.tar.gz"
+builddir="$srcdir/gnatcoll-core-$pkgver"
 
 build() {
 	# ENABLE_SHARED=yes builds static, static-pic, and relocatable in one pass;
@@ -33,17 +32,15 @@ package() {
 	mkdir -p "$pkgdir/usr"
 	rsync -a gnatcoll-core-install/ "$pkgdir/usr/"
 
-	# Move versioned SONAME targets to /usr/lib so abuild's non-recursive
-	# scanelf traces them without duplicating the .so binaries.
-	for _so in "$pkgdir"/usr/lib/*.so.*; do
-		[ -L "$_so" ] || continue
-		_target=$(readlink -f "$_so")
-		rm -f "$_so"
-		mv "$_target" "$_so"
-		ln -s "/usr/lib/$(basename "$_so")" "$_target"
+	# Move the libraries themselves into usr/lib: abuild's soname tracer
+	# skips symlinks and does not look in subdirectories.
+	for _so in "$pkgdir"/usr/lib/*.relocatable/*.so.*; do
+		[ ! -L "$_so" ] || continue
+		mv -f "$_so" "$pkgdir"/usr/lib/
+		ln -s "../${_so##*/}" "$_so"
 	done
 }
 
 sha512sums="
-5ff1892f19d627a83e7009d2c9cad10247b7730ea9ecb7f11d9c8ce2077240924512b17b4d1f32cd238ffaa499fe697ecc3d033915a25222748cf11348c6e60c  gnatcoll-358c384d11ad0d9d26d78744d3a78259c3ce0451.tar.gz
+59a3ac4c911f1d2950964afc9ad5508a9cbd1facb0d1a49caaab8dea18376e287cbbe1948c2ae6a21de3e8488aa0b4d4a94d53f55529a909123e2db0c6c38cde  gnatcoll-core-26.0.0.tar.gz
 "
