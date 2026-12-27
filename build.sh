@@ -63,7 +63,7 @@ printf 'PACKAGER_PRIVKEY="/home/build/.config/abuild/ada-on-alpine.rsa"\n' \
 cp /keys/ada-on-alpine.rsa.pub /etc/apk/keys/
 chown -R build:build /home/build /keys /repo/.work
 
-# Install an aport's own build dependencies (makedepends, makedepends_build and
+# Install an aport's own build dependencies (depends, as abuild -r does, makedepends, makedepends_build and
 # _host, checkdepends) before building it, so a new aport needs no edit to the
 # fixed tool list above.  The APKBUILD is sourced the way abuild sources it;
 # `!conflicts` and version operators are stripped.  Packages that are not in the
@@ -74,7 +74,7 @@ install_makedepends() {
     _arch=$(apk --print-arch)
     _deps=$(cd "/repo/testing/$1" && CARCH=$_arch CTARGET_ARCH=$_arch CBUILD=$_arch CHOST=$_arch CTARGET=$_arch sh -c '
         . ./APKBUILD >/dev/null 2>&1
-        for d in $makedepends $makedepends_build $makedepends_host $checkdepends; do
+        for d in $depends $makedepends $makedepends_build $makedepends_host $checkdepends; do
             case "$d" in "!"*) ;; *) echo "${d%%[<>=~]*}" ;; esac
         done' | sort -u)
     [ -n "$_deps" ] || return 0
