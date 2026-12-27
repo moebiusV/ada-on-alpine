@@ -64,7 +64,7 @@ repository index and every package against it.
 
 ## Packages
 
-40 source packages, all into aports `testing/`, plus three `pyc` subpackages,
+41 source packages, all into aports `testing/`, plus three `pyc` subpackages,
 20 `-static` subpackages, and two `-doc` subpackages.
 
 ### Toolchain
@@ -134,6 +134,7 @@ My own tools and libraries. `mustache-ada` is used by `hbnf` and `buildabook`.
 | [`imsg-ada`](https://github.com/moebiusV/imsg-ada) | Built: OpenBSD imsg message-passing protocol in Ada, the protocol used for privilege-separation (privsep) security (static + shared) |
 | [`hbnf`](https://github.com/moebiusV/hbnf) | Built: ABNF-style parser generator / compiler compiler (C/Ada/Rust/Zig backends) — first use case obconf (OpenBSD-style server configuration) |
 | [`buildabook`](https://github.com/moebiusV/buildabook) | Built: build tool for long manuscripts (outline + chapter sources → a Typst book) |
+| [`rushlight`](https://github.com/moebiusV/rushlight) | Built: encrypted TCP tunnel that needs no TLS library (C, not Ada), with `librushlight` and an OpenRC service |
 
 ## Dependency graph
 
@@ -242,7 +243,8 @@ disabled (`arch=""`). Its tools install under a `2` suffix (`gprbuild2`,
   libadalang, ada-markdown, vss, vss-extra, gnatformat, lal-refactor.
 - Apache-2.0: adasat.
 - MIT: bracke-cryptolib, bracke-zlib.
-- ISC: libsodium-ada, mustache-ada, hbnf, imsg-ada, buildabook.
+- ISC: libsodium-ada, mustache-ada, hbnf, imsg-ada, buildabook,
+  rushlight.
 - GPL-3.0: xdiff.
 - GPL-3.0-only: py3-e3-core, py3-e3-testsuite.
 - AGPL-3.0-or-later AND Apache-2.0: afl++.

@@ -75,7 +75,7 @@ jobs:
           qemu: ${{ inputs.qemu }}
           stage: s1
           prev: ${{ contains('x86 armv7 armhf s390x riscv64', inputs.arch) && 'sg' || 's0' }}
-          pkgs: "gprbuild bracke-cryptolib bracke-zlib libsodium-ada mustache-ada hbnf imsg-ada xmlada aunit buildabook gnatcoll gnatcoll-db gnatcoll-gmp gnatcoll-iconv spawn vss aws adasat"
+          pkgs: "gprbuild bracke-cryptolib bracke-zlib libsodium-ada mustache-ada hbnf rushlight imsg-ada xmlada aunit buildabook gnatcoll gnatcoll-db gnatcoll-gmp gnatcoll-iconv spawn vss aws adasat"
 
   s2:
     needs: s1

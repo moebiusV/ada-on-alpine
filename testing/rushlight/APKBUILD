@@ -1,0 +1,36 @@
+# Maintainer: David Walther <david@clearbrookdistillery.com>
+pkgname=rushlight
+pkgver=0.3.0_git20261227
+pkgrel=0
+_commit="77b25e25a80f53725719dc9c22bc6dc08e3104a5"
+pkgdesc="Lightweight encrypted, authenticated TCP tunnel that needs no TLS library"
+url="https://github.com/moebiusV/rushlight"
+arch="all"
+license="ISC"
+checkdepends="openssl-dev"
+install="$pkgname.pre-install"
+subpackages="$pkgname-doc $pkgname-static $pkgname-dev $pkgname-libs $pkgname-openrc"
+source="$pkgname-$_commit.tar.gz::https://github.com/moebiusV/rushlight/archive/$_commit.tar.gz"
+builddir="$srcdir/$pkgname-$_commit"
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--mandir=/usr/share/man
+	make
+}
+
+check() {
+	make check
+}
+
+package() {
+	make DESTDIR="$pkgdir" install install-openrc
+}
+
+sha512sums="
+c4723f297d2f86df271a8bf7140e2af3269d1ec4fe61d5e51c48c0d0e1f8c12b539223b8c1eb2e5a0fe202431cc2b9bc2597f280cc2ce2d1b06e9a599453d784  rushlight-77b25e25a80f53725719dc9c22bc6dc08e3104a5.tar.gz
+"
