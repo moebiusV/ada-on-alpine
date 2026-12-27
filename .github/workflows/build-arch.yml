@@ -127,7 +127,7 @@ jobs:
           qemu: ${{ inputs.qemu }}
           stage: s6
           prev: "s5"
-          pkgs: "newlisp"
+          pkgs: "newlisp soja"
 
   smoke:
     needs: s6
