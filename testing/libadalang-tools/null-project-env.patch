@@ -1,0 +1,27 @@
+Project_Env is still null when no project file is loaded, so copying it to an
+"out not null" parameter fails its access check: gnatmetric and gnatstub die
+with "utils-projects.adb:1347 access check failed".  Upstream has since
+dropped the "not null".
+
+--- a/src/utils-projects.adb
++++ b/src/utils-projects.adb
+@@ -1319,7 +1319,7 @@
+      (Cmd                     : in out Command_Line;
+       Global_Report_Dir       : out String_Ref;
+       The_Project_Tree        : out not null Project_Tree_Access;
+-      The_Project_Env         : out not null Project_Environment_Access;
++      The_Project_Env         : out Project_Environment_Access;
+       Preprocessing_Allowed   : Boolean;
+       Tool_Package_Name       : String;
+       Compute_Project_Closure : Boolean := True;
+--- a/src/utils-projects.ads
++++ b/src/utils-projects.ads
+@@ -33,7 +33,7 @@
+      (Cmd                     : in out Command_Line;
+       Global_Report_Dir       : out String_Ref;
+       The_Project_Tree        : out not null Project_Tree_Access;
+-      The_Project_Env         : out not null Project_Environment_Access;
++      The_Project_Env         : out Project_Environment_Access;
+       Preprocessing_Allowed   : Boolean;
+       Tool_Package_Name       : String;
+       Compute_Project_Closure : Boolean := True;

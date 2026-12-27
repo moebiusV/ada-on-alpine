@@ -7,17 +7,15 @@
 # in-tree as upstream intends, adding gpr2 + markdown + vss_xml on top (static-
 # linked like ada_language_server: only libc/libgnat/libgmp stay dynamic).
 pkgname=gnatdoc
-pkgver=26.0.0_git20260916
-pkgrel=2
-_commit="b54c399c13fcc21e7ea40600674c6256170f595c"
+pkgver=26.0.0
+pkgrel=0
 pkgdesc="GNAT documentation generator (library + gnatdoc CLI)"
 url="https://github.com/AdaCore/gnatdoc"
 arch="all"
 license="GPL-3.0-or-later WITH GCC-exception-3.1"
 depends="libgnat gmp"
 makedepends="gcc-gnat gprbuild gmp-dev libadalang vss vss-static vss-extra libadagpr2 ada-markdown"
-source="gnatdoc-$_commit.tar.gz::https://github.com/AdaCore/gnatdoc/archive/$_commit.tar.gz"
-builddir="$srcdir/gnatdoc-$_commit"
+source="gnatdoc-$pkgver.tar.gz::https://github.com/AdaCore/gnatdoc/archive/refs/tags/v$pkgver.tar.gz"
 
 build() {
 	# Turn upstream's plain gnat/libgnatdoc.gpr into a static library project
@@ -46,7 +44,7 @@ end LibGNATdoc;
 GPR
 	# Standalone gnatdoc CLI + libgnatdoc.a in one pass, optimized.
 	gprbuild -p -j"${JOBS:-1}" -P gnat/gnatdoc.gpr \
-		-XGPR_UNIT_PROVIDER_LIBRARY_TYPE=static -XGPR_UNIT_PROVIDER_BUILD=debug \
+		-XGPR_UNIT_PROVIDER_LIBRARY_TYPE=static \
 		-XVSS_LIBRARY_TYPE=static -XMARKDOWN_LIBRARY_TYPE=static \
 		-XLIBADALANG_LIBRARY_TYPE=static -XLANGKIT_SUPPORT_LIBRARY_TYPE=static \
 		-XPRETTIER_ADA_LIBRARY_TYPE=static -XGPR2_LIBRARY_TYPE=static \
@@ -70,5 +68,5 @@ package() {
 }
 
 sha512sums="
-8e8631f5889156ed48f75fb8eea85d20d302edf4276565c9e4c85147c1b900e9f9b01c45b5d713ded70025ef5f9fde0c7546176477a5ca26a1722d9b836753c0  gnatdoc-b54c399c13fcc21e7ea40600674c6256170f595c.tar.gz
+0a8945327e009f849bdb955520e6267b74c36e44511c89dae6ab365618e29517bb7f658029729c609c79ed044da6f52c52f91d283337926f5b07900c75540574  gnatdoc-26.0.0.tar.gz
 "

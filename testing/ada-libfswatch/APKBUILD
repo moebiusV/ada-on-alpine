@@ -3,18 +3,19 @@
 # like libgnatdoc; ALS compiles its sources in-tree. This package precompiles
 # them into libada_libfswatch.a at package time and ships an Externally_Built
 # project, so consumers link the .a instead of compiling into a shared /tmp
-# Object_Dir. Wraps the libfswatch C library (separate fswatch aport); the Ada
+# Object_Dir. Wraps the libfswatch C library (fswatch-dev); the Ada
 # binding is generated from libfswatch.h with `gcc -fdump-ada-spec`.
 pkgname=ada-libfswatch
 pkgver=26.0.0_git20260916
-pkgrel=1
+pkgrel=0
 _commit="686d96834e92ed34e1b5dd9239c9ad668f366c70"
 pkgdesc="Ada bindings for libfswatch (filesystem change notifications)"
 url="https://github.com/AdaCore/ada_libfswatch"
 arch="all"
 license="GPL-3.0-or-later WITH GCC-exception-3.1"
-depends="libgnat gnatcoll fswatch"
-makedepends="gcc-gnat gprbuild gnatcoll gnatcoll-static fswatch build-base"
+# libfswatch.a uses gettext: whoever links it needs libintl
+depends="libgnat gnatcoll fswatch-dev gettext-dev"
+makedepends="gcc-gnat gprbuild gnatcoll gnatcoll-static fswatch-dev gettext-dev build-base"
 # No upstream test suite.
 options="!check"
 source="ada_libfswatch-$_commit.tar.gz::https://github.com/AdaCore/ada_libfswatch/archive/$_commit.tar.gz"
@@ -68,7 +69,8 @@ package() {
 	# `with "c_libfswatch"` (a top-level project-path name), so install the C
 	# binding project at /usr/share/gpr/c_libfswatch.gpr and default it to the
 	# system fswatch (upstream defaults to the vendored ../libfswatch).
-	sed 's|External("LIBFSWATCH_PREFIX", "../libfswatch")|External("LIBFSWATCH_PREFIX", "/usr")|' \
+	sed -e 's|External("LIBFSWATCH_PREFIX", "../libfswatch")|External("LIBFSWATCH_PREFIX", "/usr")|' \
+		-e 's|("-pthread")|("-pthread", "-lintl")|' \
 		c_lib/c_libfswatch.gpr > "$pkgdir"/usr/share/gpr/c_libfswatch.gpr
 }
 

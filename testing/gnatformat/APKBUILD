@@ -2,9 +2,8 @@
 # NOTE: Needs vss_os (vss-extra) alongside
 # libadalang (WIP) + prettier-ada.
 pkgname=gnatformat
-pkgver=26.0.0_git20260916
+pkgver=26.0.0
 pkgrel=0
-_commit="9d7346432742c4919b7236dd2abfe6dc32f68bdf"
 pkgdesc="Ada source-code formatter library"
 url="https://github.com/AdaCore/gnatformat"
 arch="all"
@@ -13,8 +12,7 @@ depends="libgnat libadalang prettier-ada vss vss-extra"
 makedepends="gcc-gnat gprbuild libadalang prettier-ada prettier-ada-static vss vss-static vss-extra"
 # No upstream test suite.
 options="!check"
-source="gnatformat-$_commit.tar.gz::https://github.com/AdaCore/gnatformat/archive/$_commit.tar.gz"
-builddir="$srcdir/gnatformat-$_commit"
+source="gnatformat-$pkgver.tar.gz::https://github.com/AdaCore/gnatformat/archive/refs/tags/v$pkgver.tar.gz"
 
 build() {
 	gprbuild -p -j"${JOBS:-1}" -P gnat/gnatformat.gpr -XGNATFORMAT_LIBRARY_TYPE=static -XGNATFORMAT_BUILD_MODE=prod
@@ -26,5 +24,5 @@ package() {
 }
 
 sha512sums="
-f624197dd6a1295df7590207521f6ca6d44bd34696a14e7ac4ba308a9db92ed2c76136c891f72e2a4ad450eea493f58e7c2349d08bfb0806d89263d0ff94917f  gnatformat-9d7346432742c4919b7236dd2abfe6dc32f68bdf.tar.gz
+297f1ade701fbad1a64f34da1e6c5d3cffc1b469b7eafe832855f81a6f4978a9184304348b5ec00fd743cbe9f626afbf595ed0583f9c4745dd9c587ea9ca1035  gnatformat-26.0.0.tar.gz
 "

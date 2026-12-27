@@ -5,9 +5,8 @@
 # are built separately. Depends on libadalang + the standalone templates-parser
 # package (aws does not install it).
 pkgname=libadalang-tools
-pkgver=26.0.0_git20260916
-pkgrel=1
-_commit="282af1931ccba08efbb45de29e6345cd873e1b25"
+pkgver=26.0.0
+pkgrel=0
 pkgdesc="Libadalang tools: gnatpp, gnatmetric, gnatstub + libraries"
 url="https://github.com/AdaCore/libadalang-tools"
 arch="all"
@@ -16,8 +15,9 @@ depends="libgnat libadalang templates-parser vss"
 makedepends="gcc-gnat gprbuild libadalang templates-parser templates-parser-static vss vss-static"
 # Upstream testsuite requires AdaCore e3 harness.
 options="!check"
-source="libadalang-tools-$_commit.tar.gz::https://github.com/AdaCore/libadalang-tools/archive/$_commit.tar.gz"
-builddir="$srcdir/libadalang-tools-$_commit"
+source="libadalang-tools-$pkgver.tar.gz::https://github.com/AdaCore/libadalang-tools/archive/refs/tags/v$pkgver.tar.gz
+	null-project-env.patch
+	"
 
 build() {
 	gprbuild -p -j"${JOBS:-1}" -P src/lal_tools.gpr \
@@ -37,5 +37,6 @@ package() {
 }
 
 sha512sums="
-71df58738f70bffd572e30bf081dd82579196c328c98332cb9e690a8db978ef73ea9d44c42cf9307cedf5750950493c20475d874f5d9304ca49396d3d02d801a  libadalang-tools-282af1931ccba08efbb45de29e6345cd873e1b25.tar.gz
+11445a34945b61fe18627135b2065f36c3cfa8dccd0503210d9d8a585980e4d30999fe8eb4d7015d93251f6ff4b2fd00caca289ca88bfee443f69bd4eee40421  libadalang-tools-26.0.0.tar.gz
+3fe7caa1f7682849e1bbf86f0d862f42b2831279f3f52e08c89bbc6415d0c5ef595ecb07df005d3f3f1f22c50bec744121b609f928d1550f7041d2a908cfa03b  null-project-env.patch
 "
