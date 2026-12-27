@@ -55,7 +55,7 @@ package() {
 
 	# Move the libraries themselves into usr/lib: abuild's soname tracer
 	# skips symlinks and does not look in subdirectories.
-	for _so in "$pkgdir"/usr/lib/*.relocatable/*.so.*; do
+	for _so in "$pkgdir"/usr/lib/*.relocatable/*.so*; do
 		[ -f "$_so" ] && [ ! -L "$_so" ] || continue
 		mv -f "$_so" "$pkgdir"/usr/lib/
 		ln -s "../${_so##*/}" "$_so"

@@ -13,7 +13,6 @@ makedepends="gcc-gnat gprbuild"
 #  allocation base, corrupting the heap under GNAT 15.  Free the bounds base.
 source="aunit-$pkgver.tar.gz::https://github.com/AdaCore/aunit/archive/refs/tags/v$pkgver.tar.gz
 	fix-message-free.patch"
-builddir="$srcdir/aunit-$pkgver"
 
 build() {
 	# -j1: the static/static-pic/relocatable sub-builds race on gnatchop's

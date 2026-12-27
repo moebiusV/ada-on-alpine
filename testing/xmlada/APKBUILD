@@ -10,7 +10,6 @@ depends="libgnat"
 makedepends="gcc-gnat build-base gprbuild which gawk"
 subpackages="$pkgname-static"
 source="xmlada-$pkgver.tar.gz::https://github.com/AdaCore/xmlada/archive/refs/tags/v$pkgver.tar.gz"
-builddir="$srcdir/xmlada-$pkgver"
 
 build() {
 	# Default --enable-shared builds static + relocatable + static-pic in one
