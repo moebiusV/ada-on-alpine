@@ -11,7 +11,8 @@ AUnit, the Ada Web Server, Libadalang and its tools, and the language server.
 Their dependencies were slow to work out; this repository records the result as
 a set of packages that build in dependency order, pass their checks on x86_64,
 and install cleanly on Alpine **edge** with gcc 15.  Edge has since moved to gcc 16; the published packages have not yet been rebuilt for it. The intent is to add the
-toolchain packages to Alpine's `main` or `community` repository.
+toolchain packages to Alpine's `main` or `community` repository.  For now only the
+toolchain and development environment are planned for submission.
 
 Separately, security work produced Ada packages for a number of security-related
 libraries (cryptography, libsodium, zlib, imsg) and a few tools of my own. They

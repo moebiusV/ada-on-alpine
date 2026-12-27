@@ -14,5 +14,9 @@ Active recovery handoff: `/home/matthew/claude/HANDOFF-ada-on-alpine-2026-12-24.
 - `testing/gprbuild` `26.0.0` is open as `!114655`.
 - The upstream GCC series has not been sent. Recheck it against the
   `PR ada/114065` commits of 2026-10-26 before mailing.
+- Only the toolchain and development environment go to Alpine for now.  The
+  personal Ada packages (`bracke-cryptolib`, `bracke-zlib`, `libsodium-ada`,
+  `mustache-ada`, `imsg-ada`, `hbnf`, `buildabook`, `soja`) are held back
+  (David, 2026-12-26): no chunk, staging or MR for them until he says so.
 - Remaining Ada toolchain aports follow in staged chunks after `gprbuild 26.0.0`
   merges (drop `testing/fswatch`, already packaged in Alpine `testing`).
