@@ -1,26 +1,28 @@
 # Maintainer: David Walther <tederific@gmail.com>
 pkgname=py3-langkit
-pkgver=26.0.0_git20260915
+pkgver=26.0.0
 pkgrel=0
-_commit="537d30227cbc46f28de59a933ba4570e074cbf98"
 pkgdesc="Langkit Python framework for generating language parsers"
 url="https://github.com/AdaCore/langkit"
 arch="noarch"
 license="Apache-2.0 WITH LLVM-exception"
-depends="python3 py3-mako py3-yaml py3-funcy py3-docutils"
+depends="python3 py3-mako py3-yaml py3-funcy py3-docutils py3-e3-core"
 makedepends="py3-setuptools py3-build py3-installer py3-wheel python3-dev"
 subpackages="$pkgname-pyc:pyc:noarch"
-source="langkit-$_commit.tar.gz::https://github.com/AdaCore/langkit/archive/$_commit.tar.gz"
-builddir="$srcdir/langkit-$_commit"
+source="langkit-$pkgver.tar.gz::https://github.com/AdaCore/langkit/archive/refs/tags/v$pkgver.tar.gz"
+builddir="$srcdir/langkit-$pkgver"
 
 build() {
 	python3 -m build --wheel --no-isolation
 }
+
+# The testsuite needs the Ada library built by the langkit aport.
+options="!check"
 
 package() {
 	python3 -m installer -d "$pkgdir" dist/*.whl
 }
 
 sha512sums="
-fe48c813ff321b2c4650db6762e14ac435295206406becd01cd7aa7804e9d20550e60a504787ad977e3893678668aa1e08f25cefb40ca6cd556b9f2fc4d09921  langkit-537d30227cbc46f28de59a933ba4570e074cbf98.tar.gz
+e96aaf4c9b351166ee544f0e7ded0999e171f660e7b12b664e23913d6e7805ca5792890ffd228ab7a819c5939080f4e6ef2f3e2b75bd8ca722d703f45203388f  langkit-26.0.0.tar.gz
 "

@@ -1,34 +1,59 @@
 # Maintainer: David Walther <tederific@gmail.com>
 pkgname=py3-e3-core
-pkgver=22.10.0_git20260914
+pkgver=22.10.0
 pkgrel=0
-_commit="2bfafcc7e12e1f24c6b22e99265e1028d11dae79"
 pkgdesc="E3 core: tools and library for building and testing software"
 url="https://github.com/AdaCore/e3-core"
-arch="noarch"
+arch="all"
 license="GPL-3.0-only"
 depends="python3 py3-defusedxml py3-colorama py3-yaml py3-dateutil py3-requests py3-requests-cache py3-requests-toolbelt py3-tqdm py3-stevedore py3-setuptools py3-packaging py3-resolvelib py3-psutil py3-distro"
 makedepends="py3-setuptools py3-build py3-installer py3-wheel python3-dev"
-subpackages="$pkgname-pyc:pyc:noarch"
-source="e3-core-$_commit.tar.gz::https://github.com/AdaCore/e3-core/archive/$_commit.tar.gz
+checkdepends="bash py3-pytest py3-mock py3-requests-mock py3-pytest-socket py3-ptyprocess"
+subpackages="$pkgname-pyc"
+source="e3-core-$pkgver.tar.gz::https://github.com/AdaCore/e3-core/archive/refs/tags/v$pkgver.tar.gz
 	linux-platforms.patch
 	"
-builddir="$srcdir/e3-core-$_commit"
+builddir="$srcdir/e3-core-$pkgver"
+
+# e3's name for the platform, as in Env().build.platform.  It comes from
+# uname, so a 32-bit userland on a 64-bit kernel gets the 64-bit name.
+case "$CARCH" in
+x86) _platform=x86-linux _platform64=x86_64-linux ;;
+arm*) _platform=arm-linux _platform64=aarch64-linux ;;
+*) _platform=$CARCH-linux _platform64= ;;
+esac
 
 build() {
 	python3 -m build --wheel --no-isolation
+	$CC $CFLAGS $LDFLAGS -o rlimit tools/rlimit/rlimit.c
+}
+
+# Replace the prebuilt glibc rlimit binaries with the one built here.
+# Without it e3 runs commands with no timeout.
+_rlimit() {
+	local data="$(echo "$1"/lib/python3*/site-packages)/e3/os/data"
+	rm "$data"/rlimit-*
+	install -m755 rlimit "$data/rlimit-$_platform"
+	if [ "$_platform64" ]; then
+		ln -s "rlimit-$_platform" "$data/rlimit-$_platform64"
+	fi
+}
+
+check() {
+	python3 -m venv --clear --system-site-packages testenv
+	testenv/bin/python3 -m installer dist/*.whl
+	_rlimit testenv
+	# arguments0 expects glibc multiarch library paths to exist
+	PATH="$builddir/testenv/bin:$PATH" testenv/bin/python3 -m pytest tests \
+		--deselect "tests/tests_e3/anod/spec_test.py::test_spec_check_dll_closure[arguments0-expected0]"
 }
 
 package() {
 	python3 -m installer -d "$pkgdir" dist/*.whl
-	# e3-core bundles precompiled rlimit helper binaries for many platforms.
-	# They are glibc-built (won't run on musl), arch-specific (trip strip and
-	# the textrel check), so drop them; e3.os falls back to Python's resource
-	# module.
-	find "$pkgdir" -path "*/e3/os/data/rlimit-*" -delete
+	_rlimit "$pkgdir"/usr
 }
 
 sha512sums="
-1ea679bbf63fce4ef58fb632b7ee90bf6c7af660c480916ab36b9f57b22edbc340a5755b7b990b376ed2d5f41d54b7dc666977d023a108cfa4aa98cf0634b5b1  e3-core-2bfafcc7e12e1f24c6b22e99265e1028d11dae79.tar.gz
+6c4e7119cab4de99eeefaf6e703c46b7773db82ae32982485393edfcdd9ee4643d370c5382ef21bfebb1c9da202694151a68a6890b7b1eea3a269c1934b62481  e3-core-22.10.0.tar.gz
 aa234fc105de2d138c77e9f8969f680a130353ec0eac572b7d20fde077bd594defae61f3035583710af781a70ab0fd550a468eb9c2b0608fc5844399cc60a2ff  linux-platforms.patch
 "

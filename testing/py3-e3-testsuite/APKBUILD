@@ -1,20 +1,28 @@
 # Maintainer: David Walther <tederific@gmail.com>
 pkgname=py3-e3-testsuite
-pkgver=27.4_git20260819
-pkgrel=1
-_commit="cebcce71df1720f7fddbd0911fb327363a39a69c"
+pkgver=27.3
+pkgrel=0
 pkgdesc="E3 testsuite framework (driver for AdaCore test suites)"
 url="https://github.com/AdaCore/e3-testsuite"
 arch="noarch"
 license="GPL-3.0-only"
 depends="python3 py3-e3-core"
 makedepends="py3-setuptools py3-build py3-installer py3-wheel python3-dev"
+checkdepends="bash py3-pytest"
 subpackages="$pkgname-pyc:pyc:noarch"
-source="e3-testsuite-$_commit.tar.gz::https://github.com/AdaCore/e3-testsuite/archive/$_commit.tar.gz"
-builddir="$srcdir/e3-testsuite-$_commit"
+source="https://files.pythonhosted.org/packages/source/e/e3-testsuite/e3_testsuite-$pkgver.tar.gz"
+builddir="$srcdir/e3_testsuite-$pkgver"
 
 build() {
 	python3 -m build --wheel --no-isolation
+}
+
+check() {
+	python3 -m venv --clear --without-pip --system-site-packages testenv
+	testenv/bin/python3 -m installer dist/*.whl
+	# the sdist lacks tests/adacore-tests/DB15-019/test.cmd_1
+	PATH="$builddir/testenv/bin:$PATH" testenv/bin/python3 -m pytest tests \
+		--deselect tests/tests/test_adacore.py::test_adacore
 }
 
 package() {
@@ -25,5 +33,5 @@ package() {
 }
 
 sha512sums="
-d9474d71a8b32748bf78c7f565515c5657da722ea01cbeb134a8a626a5a1b0de5bda3d0d93135544cf9e1194367efd59696c45cfd889fdb6c2cb4a07d87c1be1  e3-testsuite-cebcce71df1720f7fddbd0911fb327363a39a69c.tar.gz
+989efd891e77bbb79e4f33a9987cb146a9e0a220bb96c44a05e2caf2675bc175d60f7086b6e0bf75f1de1d7b0a7f7e33f0ecd1824bee7b31033d727754fbc044  e3_testsuite-27.3.tar.gz
 "
