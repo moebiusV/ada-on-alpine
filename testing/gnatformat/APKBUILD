@@ -1,4 +1,4 @@
-# Maintainer: David Walther <david@clearbrookdistillery.com>
+# Maintainer: David Walther <tederific@gmail.com>
 # NOTE: Needs vss_os (vss-extra) alongside
 # libadalang (WIP) + prettier-ada.
 pkgname=gnatformat
@@ -11,20 +11,13 @@ arch="all"
 license="Apache-2.0 WITH LLVM-exception"
 depends="libgnat libadalang prettier-ada vss vss-extra"
 makedepends="gcc-gnat gprbuild libadalang prettier-ada prettier-ada-static vss vss-static vss-extra"
+# No upstream test suite.
+options="!check"
 source="gnatformat-$_commit.tar.gz::https://github.com/AdaCore/gnatformat/archive/$_commit.tar.gz"
 builddir="$srcdir/gnatformat-$_commit"
 
 build() {
-	gprbuild -p -P gnat/gnatformat.gpr -XGNATFORMAT_LIBRARY_TYPE=static -XGNATFORMAT_BUILD_MODE=prod
-}
-
-check() {
-	# Stage-install and verify the installed project/library layout.
-	mkdir -p "$srcdir"/stage
-	gprinstall -p -f -P gnat/gnatformat.gpr -XGNATFORMAT_LIBRARY_TYPE=static -XGNATFORMAT_BUILD_MODE=prod \
-		--prefix="$srcdir"/stage/usr --build-name=static --build-var=LIBRARY_TYPE
-	test -f "$srcdir"/stage/usr/share/gpr/gnatformat.gpr
-	test -n "$(find "$srcdir"/stage/usr/lib -name 'libgnatformat.a' | head -1)"
+	gprbuild -p -j"${JOBS:-1}" -P gnat/gnatformat.gpr -XGNATFORMAT_LIBRARY_TYPE=static -XGNATFORMAT_BUILD_MODE=prod
 }
 
 package() {

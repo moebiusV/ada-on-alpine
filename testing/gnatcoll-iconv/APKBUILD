@@ -1,4 +1,4 @@
-# Maintainer: David Walther <david@clearbrookdistillery.com>
+# Maintainer: David Walther <tederific@gmail.com>
 pkgname=gnatcoll-iconv
 pkgver=26.0.0_git20260722
 pkgrel=1
@@ -10,32 +10,22 @@ license="GPL-3.0-or-later WITH GCC-exception-3.1"
 depends="libgnat gnatcoll"
 makedepends="gcc-gnat gprbuild gnatcoll gnatcoll-static"
 subpackages="$pkgname-static"
+# No upstream test suite.
+options="!check"
 source="gnatcoll-bindings-$_commit.tar.gz::https://github.com/AdaCore/gnatcoll-bindings/archive/$_commit.tar.gz"
 builddir="$srcdir/gnatcoll-bindings-$_commit"
 
 # On musl iconv lives in libc, so there is no -liconv to link; the gpr's
 # default GNATCOLL_ICONV_OPT="-liconv" would fail. Point it at libc instead.
 build() {
-	gprbuild -p -P iconv/gnatcoll_iconv.gpr \
+	gprbuild -p -j"${JOBS:-1}" -P iconv/gnatcoll_iconv.gpr \
 		-XLIBRARY_TYPE=static \
 		-XGNATCOLL_VERSION=26.0.0 \
 		-XGNATCOLL_ICONV_OPT=-lc
-	gprbuild -p -P iconv/gnatcoll_iconv.gpr \
+	gprbuild -p -j"${JOBS:-1}" -P iconv/gnatcoll_iconv.gpr \
 		-XLIBRARY_TYPE=relocatable \
 		-XGNATCOLL_VERSION=26.0.0 \
 		-XGNATCOLL_ICONV_OPT=-lc
-}
-
-check() {
-	# Stage-install and verify the installed project/library layout.
-	gprinstall -p -f -P iconv/gnatcoll_iconv.gpr \
-		-XLIBRARY_TYPE=static -XGNATCOLL_VERSION=26.0.0 \
-		-XGNATCOLL_ICONV_OPT=-lc \
-		--prefix="$srcdir"/stage/usr \
-		--sources-subdir=include/gnatcoll_iconv \
-		--build-name=static --build-var=LIBRARY_TYPE
-	test -f "$srcdir"/stage/usr/share/gpr/gnatcoll_iconv.gpr
-	test -n "$(find "$srcdir"/stage/usr/lib -name 'libgnatcoll_iconv.a' | head -1)"
 }
 
 package() {

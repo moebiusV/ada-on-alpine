@@ -1,4 +1,4 @@
-# Maintainer: David Walther <david@clearbrookdistillery.com>
+# Maintainer: David Walther <tederific@gmail.com>
 pkgname=spawn
 pkgver=26.0.0_git20260825
 pkgrel=1
@@ -19,8 +19,8 @@ build() {
 	# Build the library only; `make` also builds the test project, which
 	# expects spawn to already be installed. Build both kinds: static for the
 	# -static subpackage, relocatable (shared) for the main package.
-	gprbuild -p -P gnat/spawn.gpr -XLIBRARY_TYPE=static
-	gprbuild -p -P gnat/spawn.gpr -XLIBRARY_TYPE=relocatable
+	gprbuild -p -j"${JOBS:-1}" -P gnat/spawn.gpr -XLIBRARY_TYPE=static
+	gprbuild -p -j"${JOBS:-1}" -P gnat/spawn.gpr -XLIBRARY_TYPE=relocatable
 }
 
 check() {

@@ -1,4 +1,4 @@
-# Maintainer: David Walther <david@clearbrookdistillery.com>
+# Maintainer: David Walther <tederific@gmail.com>
 pkgname=libsodium-ada
 pkgver=0.2.16_git20261004
 pkgrel=0
@@ -17,8 +17,8 @@ build() {
 	# Relocatable first: crypto.gpr doesn't split its object dir by Library_Type,
 	# so build the shared lib first (-fPIC objects) and let the static archive
 	# reuse them (PIC objects are valid in a .a; the reverse fails the .so link).
-	gprbuild -P crypto.gpr -p -XLIBRARY_TYPE=relocatable
-	gprbuild -P crypto.gpr -p -XLIBRARY_TYPE=static
+	gprbuild -P crypto.gpr -p -j"${JOBS:-1}" -XLIBRARY_TYPE=relocatable
+	gprbuild -P crypto.gpr -p -j"${JOBS:-1}" -XLIBRARY_TYPE=static
 }
 
 check() {
@@ -33,7 +33,7 @@ check() {
 	#  built against the *installed* crypto.gpr so it links libcrypto_ada
 	#  rather than recompiling the binding sources; exits non-zero on failure.
 	GPR_PROJECT_PATH="$srcdir"/stage/usr/share/gpr \
-		gprbuild -P "$builddir"/tests/smoke.gpr -p
+		gprbuild -P "$builddir"/tests/smoke.gpr -p -j"${JOBS:-1}"
 	"$builddir"/tests/crypto_smoke
 }
 

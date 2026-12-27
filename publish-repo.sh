@@ -71,7 +71,8 @@ owner=${path%%/*}
 repo_name=${path#*/}
 pages_url="https://${owner}.github.io/${repo_name}"
 
-tmp=$(mktemp -d)
+mkdir -p "$ROOT/.work/tmp"
+tmp=$(mktemp -d "$ROOT/.work/tmp/publish-repo.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 
 #  Render the README to index.html (Jekyll is off, so Pages will not do it).

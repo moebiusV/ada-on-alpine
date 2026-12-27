@@ -1,15 +1,6 @@
 # Maintainer: Sertonix <sertonix@posteo.net>
-#
-# Carrier for an abuild change that is proposed to Alpine (docs/mr/abuild/): GCC 15
-# miscompiles -Os -fstack-clash-protection on 32-bit ARM, so armhf and armv7
-# builds do not get the flag from default.conf, and the per-architecture flags
-# (-fno-plt, pack-relative-relocs) follow the target architecture instead of the
-# one abuild was built on (default-$CARCH.conf, replacing the appends that
-# package() made to default.conf).  This overlay build is installed first in
-# every build and sweep; pkgrel is above Alpine's so that it wins, and the aport
-# is dropped once the change is merged.
 pkgname=abuild
-pkgver=3.19.0_rc1
+pkgver=3.19.0_rc2
 pkgrel=1
 pkgdesc="Script to build Alpine Packages"
 url="https://gitlab.alpinelinux.org/alpine/abuild/"
@@ -44,10 +35,8 @@ subpackages="
 options="suid"
 pkggroups="abuild"
 source="https://gitlab.alpinelinux.org/alpine/abuild/-/archive/$pkgver/abuild-$pkgver.tar.gz
-	no-stack-clash-on-32bit-arm.patch
-	arch-flags-for-target.patch
+	0001-functions.sh-read-default-CARCH.conf-for-the-target-.patch
 	"
-builddir="$srcdir"/abuild-$pkgver
 
 build() {
 	make VERSION="$pkgver-r$pkgrel"
@@ -64,6 +53,26 @@ package() {
 	make install VERSION="$pkgver-r$pkgrel" DESTDIR="$pkgdir"
 
 	install -m 644 abuild.conf "$pkgdir"/etc/abuild.conf
+
+	local a d="$pkgdir"/usr/share/abuild
+	for a in aarch64 loongarch64 ppc64le x86 x86_64; do
+		cat > "$d/default-$a.conf" <<-CONF
+		# binutils ld.bfd supports this on this architecture; default to it
+		export RUSTFLAGS="\${RUSTFLAGS-} -Clink-arg=-Wl,-z,pack-relative-relocs"
+		export LDFLAGS="\$LDFLAGS -Wl,-z,pack-relative-relocs"
+		CONF
+	done
+	cat >> "$d/default-x86_64.conf" <<-CONF
+
+	# https://lists.alpinelinux.org/~alpine/devel/%3C1628515011.zujvcn248v.none%40localhost%3E
+	# note that this is x86-exclusive. on other architectures, this is pretty much always bad
+	# https://github.com/rust-lang/rust/pull/106380
+	#
+	# -fno-plt has very slight improvements to general code size and speed on x86-only,
+	# for the common system dynamic linking case
+	export CFLAGS="\$CFLAGS -fno-plt"
+	export CXXFLAGS="\$CXXFLAGS -fno-plt"
+	CONF
 
 	install -d -m 775 -g abuild "$pkgdir"/var/cache/distfiles
 }
@@ -107,7 +116,6 @@ _sudo() {
 }
 
 sha512sums="
-4253003f08d7db24f7cdcc483113a831cbe259687dbb68fcae56f826dc1dfa31e59e9f834852f6e303974bdb40bdd43898bb5cac7d6541648eb222b2b5ff533c  abuild-3.19.0_rc1.tar.gz
-b6085fb224788fdda0488d8c7a20778cc954c0a5553327e775dec57177d3e5937ca9626212ae7d14f261c9cad59107c7954ac1bed2e3fffc641db83ff6d5e358  no-stack-clash-on-32bit-arm.patch
-07c4ac3d6345512f7865281f5b43ba5346ab30888fd641d6b6f83bd2ae44e8231eee9fec24e4d95ee560252dcee015a3820cc0dcd659fc9c32f230961da30fe5  arch-flags-for-target.patch
+7216935d868951103b5509f8799201c01b05416e78d2344dd6421de6b7f94512b399123e3628afd95deffd1839a1ba7910f79739c1a26e2a2183803a9d21718d  abuild-3.19.0_rc2.tar.gz
+5ffddde739e89d0fb98e1331053f654a4a58468dfb37ed63b6cdc667ee9d00e19b34a8f1ef6917c23b2f9f52122ef8c30cc7b7ad5ee505744de6318b7f88182e  0001-functions.sh-read-default-CARCH.conf-for-the-target-.patch
 "

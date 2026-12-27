@@ -9,14 +9,12 @@ ROOT=$(cd "$(dirname "$0")" && pwd)
 OUT="$ROOT/.work/packages"
 mkdir -p "$OUT"
 
-# abuild comes first: it carries the patch that drops -fstack-clash-protection on
-# 32-bit ARM (docs/mr/abuild/), and every later build then uses the patched one.
 # Dependency order: each package's build deps must precede it. libadalang OOMs
 # on <8GB (built -j1). gpr2-tools (installs as gprbuild2 etc., alongside classic
 # gprbuild) is disabled/WIP and not in the default list: gprbuild2 crashes on
 # library projects. afl++ (a C/C++ fuzzing tool) builds against neither gprbuild
 # nor gpr2-tools, so it sits after the spine.
-PKGS="${PKGS:-abuild gprbuild bracke-cryptolib bracke-zlib libsodium-ada mustache-ada hbnf rushlight imsg-ada xmlada aunit buildabook gnatcoll gnatcoll-db gnatcoll-gmp gnatcoll-iconv spawn vss aws adasat py3-e3-core py3-e3-testsuite prettier-ada py3-langkit langkit libadagpr2 libadagpr gnatcoll-projects libadalang templates-parser vss-extra xdiff libadalang-tools lal-refactor gnatformat ada-markdown gnatdoc fswatch ada-libfswatch ada_language_server afl++ newlisp}"
+PKGS="${PKGS:-gprbuild bracke-cryptolib bracke-zlib libsodium-ada mustache-ada hbnf rushlight imsg-ada xmlada aunit buildabook gnatcoll gnatcoll-db gnatcoll-gmp gnatcoll-iconv spawn vss aws adasat py3-e3-core py3-e3-testsuite prettier-ada py3-langkit langkit libadagpr2 libadagpr gnatcoll-projects libadalang templates-parser vss-extra xdiff libadalang-tools lal-refactor gnatformat ada-markdown gnatdoc fswatch ada-libfswatch ada_language_server afl++ newlisp abuild}"
 
 # The signing key lives on the host in ~/.config/abuild (Alpine's standard abuild
 # key location), not in this repo, so every checkout and every machine signs with
@@ -38,7 +36,10 @@ mkdir -p "$KEYDIR"
 
 docker run -i --rm ${DOCKER_PLATFORM:+--platform "$DOCKER_PLATFORM"} ${DOCKER_CPUSET:+--cpuset-cpus "$DOCKER_CPUSET"} ${DOCKER_EXTRA:-} -e PKGS="$PKGS" -e CASCADE="${CASCADE:-}" -e RUN_TAG="${RUN_TAG:-}" -e DEADLINE_EPOCH="${DEADLINE_EPOCH:-}" -e HARD_EPOCH="${HARD_EPOCH:-}" -e PARTIAL_DEADLINE_EPOCH="${PARTIAL_DEADLINE_EPOCH:-}" -e PARTIAL_AFTER_SECONDS="${PARTIAL_AFTER_SECONDS:-}" -e PARTIAL_AFTER_STEP="${PARTIAL_AFTER_STEP:-}" ${JOBS:+-e JOBS="$JOBS"} -v "$ROOT":/repo -v "$KEYDIR":/keys -w /repo "$BUILD_IMAGE" sh -s <<'SCRIPT'
 set -eu
-apk add --no-cache alpine-sdk zstd gcc-gnat which gawk bash python3 rsync sqlite-dev zlib-dev zlib-static libsodium-dev libsodium-static openssl-dev readline-dev libffi-dev openssl-libs-static gmp-dev linux-headers gettext py3-setuptools py3-build py3-installer py3-wheel python3-dev py3-pip py3-mako py3-yaml py3-funcy py3-docutils py3-defusedxml py3-colorama py3-dateutil py3-requests py3-requests-cache py3-requests-toolbelt py3-tqdm py3-stevedore py3-resolvelib py3-psutil py3-distro scdoc kyua libcap-utils git pkgconf >/tmp/setup.log 2>&1 || { cat /tmp/setup.log >&2; echo "error: build-tool setup failed" >&2; exit 1; }
+mkdir -p /repo/.work/tmp
+export TMPDIR=/repo/.work/tmp
+apk add --no-cache alpine-sdk zstd gcc-gnat which gawk bash python3 git pkgconf >/repo/.work/tmp/setup.log 2>&1 || { cat /repo/.work/tmp/setup.log >&2; echo "error: build-tool setup failed" >&2; exit 1; }
+
 adduser -D -u 1000 build >/dev/null 2>&1 || true
 # abuild creates the pkgusers and pkggroups of an aport only for a member of this group, as Alpine's builders are
 addgroup build abuild
@@ -55,12 +56,12 @@ if ! ls /keys/*.rsa >/dev/null 2>&1; then
 fi
 mkdir -p /home/build/.config/abuild
 cp /keys/ada-on-alpine.rsa /keys/ada-on-alpine.rsa.pub /home/build/.config/abuild/
-printf 'PACKAGER="David Walther <david@clearbrookdistillery.com>"\n' \
+printf 'PACKAGER="David Walther <tederific@gmail.com>"\n' \
 	> /home/build/.config/abuild/abuild.conf
 printf 'PACKAGER_PRIVKEY="/home/build/.config/abuild/ada-on-alpine.rsa"\n' \
 	>> /home/build/.config/abuild/abuild.conf
 cp /keys/ada-on-alpine.rsa.pub /etc/apk/keys/
-chown -R build:build /home/build /keys /repo
+chown -R build:build /home/build /keys /repo/.work
 
 # Install an aport's own build dependencies (makedepends, makedepends_build and
 # _host, checkdepends) before building it, so a new aport needs no edit to the
@@ -78,10 +79,10 @@ install_makedepends() {
         done' | sort -u)
     [ -n "$_deps" ] || return 0
     # shellcheck disable=SC2086
-    if ! apk add --no-cache $_deps >/tmp/makedepends.log 2>&1; then
+    if ! apk add --no-cache $_deps >/repo/.work/tmp/makedepends.log 2>&1; then
         # one unknown name fails the whole batch: retry one by one
         for _d in $_deps; do
-            apk add --no-cache "$_d" >/tmp/makedepends.log 2>&1 \
+            apk add --no-cache "$_d" >/repo/.work/tmp/makedepends.log 2>&1 \
                 || echo "  (makedepend $_d of $1 not installable here)"
         done
     fi
@@ -114,85 +115,27 @@ run_diagnose() {
     su build -s /bin/sh -c "export HOME=/home/build; sh /repo/tools/diagnose/$1.sh" 2>&1 | tail -40 || true
 }
 
-# After any failed build: which gcc family is installed and whether the runtime's
-# .ali files match its sources (a mix of gcc versions shows up here).
-dump_ada_runtime_state() {
-    echo "===== installed gcc family ====="
-    apk list -I 2>/dev/null | grep -E '^(gcc|g\+\+|libgnat|libgcc|libstdc\+\+|libatomic|libgomp)[a-z+-]*-[0-9]' | cut -d' ' -f1 | tr '\n' ' '
-    echo
-    # Does the shipped source still have the checksum recorded in its .ali?
-    for _u in a-strunb s-tpoben; do
-        _inc=$(ls -d /usr/lib/gcc/*/*/adainclude | head -1)
-        _t=$(mktemp -d); cp "$_inc/$_u.ads" "$_inc/$_u.adb" "$_t/" 2>/dev/null
-        ( cd "$_t" && gcc -c -gnatg -gnatc -gnatws "$_u.adb" >/dev/null 2>&1; \
-          echo "recompiled now:  $(grep -h "^D $_u.adb" "$_u.ali" 2>/dev/null | cut -f1,3,4)"; \
-          echo "installed .ali:  $(grep -h "^D $_u.adb" "$_inc"/../adalib/"$_u".ali | cut -f1,3,4)" )
-    done
-    # Reproduce a stand-alone-library bind in miniature against this runtime.
-    command -v gprbuild >/dev/null 2>&1 && for _v in "-O2 -gnatn" "-O2"; do
-        _d=$(mktemp -d); cd "$_d" || continue
-        cat > sal_pkg.ads <<'ADS'
-with Ada.Strings.Unbounded;
-package Sal_Pkg is
-   protected type P is
-      procedure Inc;
-      function Get return Natural;
-   private
-      N : Natural := 0;
-   end P;
-   function Name return Ada.Strings.Unbounded.Unbounded_String;
-end Sal_Pkg;
-ADS
-        cat > sal_pkg.adb <<'ADB'
-package body Sal_Pkg is
-   protected body P is
-      procedure Inc is begin N := N + 1; end Inc;
-      function Get return Natural is begin return N; end Get;
-   end P;
-   function Name return Ada.Strings.Unbounded.Unbounded_String is
-   begin
-      return Ada.Strings.Unbounded.To_Unbounded_String ("x");
-   end Name;
-end Sal_Pkg;
-ADB
-        cat > sal.gpr <<GPR
-library project Sal is
-   for Source_Dirs use (".");
-   for Object_Dir use "obj";
-   for Library_Name use "sal";
-   for Library_Dir use "lib";
-   for Library_Kind use "relocatable";
-   for Library_Interface use ("sal_pkg");
-   for Library_Standalone use "standard";
-   package Compiler is for Default_Switches ("Ada") use ("$(echo $_v | sed 's/ /","/g')"); end Compiler;
-end Sal;
-GPR
-        mkdir -p obj lib
-        echo "--- mini SAL ($_v): $(gprbuild -q -p -P sal.gpr >bind.log 2>&1 && echo OK || { echo FAILED; grep -c 'must be compiled' bind.log; head -4 bind.log | cut -c1-140; })"
-        cd /
-    done
-    for _u in s-tpoben s-oscons; do
-        ls -l --full-time /usr/lib/gcc/*/*/adalib/$_u.ali /usr/lib/gcc/*/*/adainclude/$_u.ad[sb] 2>/dev/null | awk '{print $6, $7, $9}'
-    done
-}
-
 # Run one abuild step ($2) of package $1 and watch the clock.  Returns the step's
 # status, or 75 when it was interrupted at $_stop_at (SIGINT stops make cleanly).
 _abuild_step() {
     _sp=$1 _ss=$2
-    setsid su build -s /bin/sh -c "export HOME=/home/build SRCDEST=/home/build/distfiles; cd /repo/testing/$_sp; $_pre abuild -d -K -k $_ss" &
+    if [ -z "$_stop_at" ]; then
+        su build -s /bin/sh -c "export HOME=/home/build SRCDEST=/home/build/distfiles TMPDIR=/repo/.work/tmp; cd /repo/testing/$_sp; $_pre abuild -d -K -k $_ss"
+        return $?
+    fi
+    setsid su build -s /bin/sh -c "export HOME=/home/build SRCDEST=/home/build/distfiles TMPDIR=/repo/.work/tmp; cd /repo/testing/$_sp; $_pre abuild -d -K -k $_ss" &
     _pid=$!
     while kill -0 "$_pid" 2>/dev/null; do
-        if [ -n "$_stop_at" ] && [ "$(date +%s)" -ge "$_stop_at" ]; then
+        if [ "$(date +%s)" -ge "$_stop_at" ]; then
             echo "===== $_sp: out of time during '$_ss'; interrupting ====="
             kill -s INT -- "-$_pid" 2>/dev/null || true
             _i=0
-            while kill -0 "$_pid" 2>/dev/null && [ "$_i" -lt 12 ]; do sleep 5; _i=$((_i + 1)); done
+            while kill -0 "$_pid" 2>/dev/null && [ "$_i" -lt 12 ]; do sleep 1; _i=$((_i + 1)); done
             kill -s KILL -- "-$_pid" 2>/dev/null || true
             wait "$_pid" 2>/dev/null || true
             return 75
         fi
-        sleep 10
+        sleep 1
     done
     wait "$_pid" && return 0 || return $?
 }
@@ -212,7 +155,8 @@ _abuild_step() {
 run_abuild() {
     _p=$1 _h=$2 _dir=/repo/testing/$1 _part=/repo/.work/partial
     install_makedepends "$_p"
-    mkdir -p "$_part"
+    mkdir -p "$_part" "$_dir"
+    chown -R build:build "$_dir"
     _done="" _pre=""
     # Only build, check, rootpkg and index can be repeated on a half-finished
     # tree.  unpack and prepare cannot (prepare applies patches, which then fail
@@ -266,7 +210,7 @@ run_abuild() {
             return 75
         fi
         echo "  step '$_s' failed ($_rc); build tree kept in $_dir"
-        dump_testsuite_failures "$_p" || dump_ada_runtime_state
+        dump_testsuite_failures "$_p" || true
         run_diagnose "$_p" "$_s"
         return "$_rc"
     done
@@ -317,6 +261,36 @@ install_apks() {
             exit 1
         fi
     done
+}
+
+# Can the packages aport $1 (version $2) has in the cache still be installed?  Not when edge has moved on: another Python, another gcc
+# runtime (libgnat-NN.so), a library gone.  Such a cache is rebuilt.
+cache_installs() {
+    if [ -s "/repo/.work/manifest/$1" ]; then _fs=$(sed 's|^|/repo/.work/packages/|' "/repo/.work/manifest/$1")
+    else _fs=$(ls /repo/.work/packages/"$1"-"$2"-*.apk /repo/.work/packages/"$1"-*-"$2"-*.apk 2>/dev/null || true); fi
+    # shellcheck disable=SC2086
+    apk add --simulate --allow-untrusted $_fs >/dev/null 2>&1
+}
+
+# Install the cached packages one aport at a time, for as long as that gets further; say which are left over.
+install_by_aport() {
+    : > /repo/.work/tmp/origins
+    for _c in "$@"; do
+        printf '%s %s
+' "$(tar -xzOf "$_c" .PKGINFO 2>/dev/null | sed -n 's/^origin = //p' | head -1)" "$_c" >> /repo/.work/tmp/origins
+    done
+    _left=$(cut -d' ' -f1 /repo/.work/tmp/origins | sort -u)
+    while [ -n "$_left" ]; do
+        _next="" _got=0
+        for _o in $_left; do
+            # shellcheck disable=SC2046
+            if apk add --allow-untrusted $(awk -v o="$_o" '$1 == o { print $2 }' /repo/.work/tmp/origins) >/dev/null 2>&1; then _got=1
+            else _next="$_next $_o"; fi
+        done
+        _left=$_next
+        [ "$_got" = 1 ] || break
+    done
+    for _o in $_left; do echo "  (cached $_o does not install on this edge; it is rebuilt if it is in this run)"; done
 }
 
 # Does this aport's `arch=` include the architecture we are building on?  Same
@@ -387,8 +361,8 @@ if [ -n "${CASCADE:-}" ] && [ -n "$_install_list" ]; then
     echo "===== installing previously built packages ====="
     # shellcheck disable=SC2086
     if ! apk add --allow-untrusted $_install_list; then
-        echo "error: failed to install previously built packages" >&2
-        exit 1
+        echo "warning: the cache does not install as a whole: installing what can be"
+        install_by_aport $_install_list
     fi
 fi
 
@@ -441,7 +415,8 @@ for pkg in $PKGS; do
         force=1
     fi
     if [ "$force" = 0 ] && [ -n "$prev_hash" ] && [ "$prev_hash" = "$cur_hash" ] \
-        && ls "/repo/.work/packages/${pkg}-${pkgver}-"*.apk >/dev/null 2>&1; then
+        && ls "/repo/.work/packages/${pkg}-${pkgver}-"*.apk >/dev/null 2>&1 \
+        && cache_installs "$pkg" "$pkgver"; then
         echo "  (cached, installing)"
         install_apks "$pkg" "$pkgver" /repo/.work/packages
         continue
@@ -469,9 +444,6 @@ for pkg in $PKGS; do
         _sub=$(echo "$_sub" | sed "s/\$pkgname/$pkg/")
         rm -f /repo/.work/packages/${_sub}-[0-9]*.apk
     done
-    for apk_file in $(find /home/build/.local/share/abuild -name "${pkg}-*.apk" 2>/dev/null); do
-        cp "$apk_file" /repo/.work/packages/
-    done
     # Manifest: every package this aport built (by origin), and drop older
     # versions of each from the cache.
     mkdir -p /repo/.work/manifest
@@ -495,7 +467,6 @@ for pkg in $PKGS; do
     true
 done
 
-find / -name '*.apk' -not -path '/repo/*' -exec cp {} /repo/.work/packages/ \;
 SCRIPT
 
 echo "==> packages written to $OUT"

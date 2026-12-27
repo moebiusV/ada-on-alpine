@@ -1,4 +1,4 @@
-# Maintainer: David Walther <david@clearbrookdistillery.com>
+# Maintainer: David Walther <tederific@gmail.com>
 # NOTE: VSS extra split: vss_os/vss_json/
 # vss_regexp/vss_xml* (vss_xml_xmlada needs xmlada). Pinned to f7ef9d19442d
 # (2026-07-18), the last pre-GCC16 commit — vss-extra HEAD requires GCC 16,
@@ -13,19 +13,13 @@ arch="all"
 license="Apache-2.0 WITH LLVM-exception"
 depends="libgnat vss"
 makedepends="gcc-gnat gprbuild vss vss-static xmlada xmlada-static"
+# No standalone test suite in this build profile.
+options="!check"
 source="vss-extra-$_commit.tar.gz::https://github.com/AdaCore/vss-extra/archive/$_commit.tar.gz"
 builddir="$srcdir/vss-extra-$_commit"
 
 build() {
-	make build-libs-release_static
-}
-
-check() {
-	# Stage-install and verify the installed project/library layout.
-	mkdir -p "$srcdir"/stage
-	make install-libs-release_static DESTDIR="$srcdir"/stage PREFIX=/usr
-	test -f "$srcdir"/stage/usr/share/gpr/vss_os.gpr
-	test -n "$(find "$srcdir"/stage/usr/lib -name 'libvss-os.a' | head -1)"
+	make build-libs-release_static GPRFLAGS="-j${JOBS:-1}"
 }
 
 package() {

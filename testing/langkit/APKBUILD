@@ -1,4 +1,4 @@
-# Maintainer: David Walther <david@clearbrookdistillery.com>
+# Maintainer: David Walther <tederific@gmail.com>
 # NOTE: langkit is
 # a self-hosting parser-generator: a Python toolchain (py3-langkit) plus an Ada
 # runtime (Langkit_Support) and the Liblktlang parser library, generated from
@@ -83,10 +83,16 @@ package() {
 	# liblktlang.so.25.0). abuild's scanelf/soname tracer won't follow symlinks
 	# (same gnatcoll issue -- it errors "liblktlang.so: path not found"), so
 	# dereference the lib*.so* symlinks into real files.
-	find "$pkgdir"/usr/lib -type l -name 'lib*.so*' | while read -r ln; do
-		tgt=$(readlink -f "$ln")
-		rm -f "$ln"
-		cp -a "$tgt" "$ln"
+	for _so in "$pkgdir"/usr/lib/lib*.so.[0-9]*; do
+		[ -L "$_so" ] || continue
+		_target=$(readlink -f "$_so")
+		rm -f "$_so"
+		mv "$_target" "$_so"
+		ln -s "/usr/lib/$(basename "$_so")" "$_target"
+	done
+	find "$pkgdir"/usr/lib -type l -name 'lib*.so' | while read -r _ln; do
+		_tgt=$(readlink -f "$_ln")
+		[ -f "$_tgt" ] && ln -sf "$_tgt" "$_ln" || true
 	done
 	# The generated LKT ctypes bindings (lkt/build/python) are what `lkm` uses
 	# to parse .lkt specs when building libadalang/gpr downstream. Install them

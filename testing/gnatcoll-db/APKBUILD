@@ -1,4 +1,4 @@
-# Maintainer: David Walther <david@clearbrookdistillery.com>
+# Maintainer: David Walther <tederific@gmail.com>
 pkgname=gnatcoll-db
 pkgver=26.0.0_git20260518
 pkgrel=3
@@ -10,6 +10,8 @@ license="GPL-3.0-or-later WITH GCC-exception-3.1"
 depends="libgnat gnatcoll sqlite-libs"
 makedepends="gcc-gnat gprbuild gnatcoll gnatcoll-static xmlada xmlada-static build-base sqlite-dev"
 subpackages="$pkgname-static"
+# No upstream test suite; external-SQLite linkage is asserted in package().
+options="!check"
 source="gnatcoll-db-$_commit.tar.gz::https://github.com/AdaCore/gnatcoll-db/archive/$_commit.tar.gz
 	close-virtual-table-statements.patch
 "
@@ -40,31 +42,24 @@ build() {
 	make -C sqlite ENABLE_SHARED=yes $_sqlite PROCESSORS="${JOBS:-1}"
 }
 
-check() {
-	mkdir -p "$srcdir"/stage2
-	_install "$srcdir"/stage2/usr
-	test -f "$srcdir"/stage2/usr/share/gpr/gnatcoll_sql.gpr
-	test -f "$srcdir"/stage2/usr/share/gpr/gnatcoll_sqlite.gpr
-	# It must be the external build: it links the system SQLite and carries no
-	# copy of the amalgamation.
-	grep -q 'sqlite_dep : sqlite_dep_kind := "external"' \
-		"$srcdir"/stage2/usr/share/gpr/gnatcoll_sqlite.gpr
-	grep -q -- '-lsqlite3' "$srcdir"/stage2/usr/share/gpr/gnatcoll_sqlite.gpr
-	test ! -e "$srcdir"/stage2/usr/include/gnatcoll_sqlite/sqlite3.c
-}
-
 package() {
 	mkdir -p "$pkgdir/usr"
 	_install "$pkgdir/usr"
 
-	# Dereference the versioned SONAME symlinks (libgnatcoll_sql.so.<ver> etc.)
-	# that gprinstall leaves pointing into the <build-name>/ subdirs; abuild's
-	# soname tracer skips symlinks (non-recursive scanelf --soname).
+	# Assert external system SQLite linkage and no bundled amalgamation.
+	grep -q 'sqlite_dep : sqlite_dep_kind := "external"' \
+		"$pkgdir"/usr/share/gpr/gnatcoll_sqlite.gpr
+	grep -q -- '-lsqlite3' "$pkgdir"/usr/share/gpr/gnatcoll_sqlite.gpr
+	test ! -e "$pkgdir"/usr/include/gnatcoll_sqlite/sqlite3.c
+
+	# Move versioned SONAME targets to /usr/lib so abuild's non-recursive
+	# scanelf traces them without duplicating the .so binaries.
 	for _so in "$pkgdir"/usr/lib/*.so.*; do
 		[ -L "$_so" ] || continue
 		_target=$(readlink -f "$_so")
 		rm -f "$_so"
-		cp -a "$_target" "$_so"
+		mv "$_target" "$_so"
+		ln -s "/usr/lib/$(basename "$_so")" "$_target"
 	done
 }
 

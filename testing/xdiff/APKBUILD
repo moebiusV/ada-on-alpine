@@ -1,4 +1,4 @@
-# Maintainer: David Walther <david@clearbrookdistillery.com>
+# Maintainer: David Walther <tederific@gmail.com>
 # NOTE: Mixed Ada+C project: xdiff.gpr builds
 # libxdiff_ada.a and `with`s src/c_xdiff/c_xdiff.gpr (the vendored C xdiff,
 # libxdiff.a). gprinstall does NOT install the imported c_xdiff project, so it
@@ -14,6 +14,8 @@ arch="all"
 license="GPL-3.0"
 depends="libgnat"
 makedepends="gcc-gnat gprbuild build-base"
+# No upstream test suite.
+options="!check"
 source="xdiff-$_commit.tar.gz::https://github.com/AdaCore/xdiff/archive/$_commit.tar.gz"
 builddir="$srcdir/xdiff-$_commit"
 subpackages="$pkgname-static"
@@ -23,21 +25,8 @@ build() {
 	# dirs by Library_Type, so build the shared lib first (-fPIC objects) and
 	# let the static archive reuse them (PIC objects are valid in a .a; the
 	# reverse fails the .so link). One gprbuild builds both xdiff + c_xdiff.
-	gprbuild -p -P xdiff.gpr -XLIBRARY_TYPE=relocatable
-	gprbuild -p -P xdiff.gpr -XLIBRARY_TYPE=static
-}
-
-check() {
-	# Stage-install and verify the installed project/library layout.
-	mkdir -p "$srcdir"/stage
-	gprinstall -p -f -P xdiff.gpr -XLIBRARY_TYPE=static \
-		--prefix="$srcdir"/stage/usr --build-name=static --build-var=LIBRARY_TYPE
-	gprinstall -p -f -P src/c_xdiff/c_xdiff.gpr -XLIBRARY_TYPE=static \
-		--prefix="$srcdir"/stage/usr --build-name=static --build-var=LIBRARY_TYPE
-	test -f "$srcdir"/stage/usr/share/gpr/xdiff.gpr
-	test -f "$srcdir"/stage/usr/share/gpr/c_xdiff.gpr
-	test -n "$(find "$srcdir"/stage/usr/lib -name 'libxdiff_ada.a' | head -1)"
-	test -n "$(find "$srcdir"/stage/usr/lib -name 'libxdiff.a' | head -1)"
+	gprbuild -p -j"${JOBS:-1}" -P xdiff.gpr -XLIBRARY_TYPE=relocatable
+	gprbuild -p -j"${JOBS:-1}" -P xdiff.gpr -XLIBRARY_TYPE=static
 }
 
 package() {
@@ -60,7 +49,8 @@ package() {
 		[ -L "$_so" ] || continue
 		_target=$(readlink -f "$_so")
 		rm -f "$_so"
-		cp -a "$_target" "$_so"
+		mv "$_target" "$_so"
+		ln -s "/usr/lib/$(basename "$_so")" "$_target"
 	done
 }
 

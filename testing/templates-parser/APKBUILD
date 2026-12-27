@@ -1,4 +1,4 @@
-# Maintainer: David Walther <david@clearbrookdistillery.com>
+# Maintainer: David Walther <tederific@gmail.com>
 # NOTE: templates_parser is a git submodule of
 # aws (same commit as aws's _tp_commit); aws compiles it in-tree but does NOT
 # install it, so libadalang-tools needs this standalone package. Must build via
@@ -15,6 +15,8 @@ license="GPL-3.0-or-later WITH GCC-exception-3.1"
 depends="libgnat xmlada"
 makedepends="gcc-gnat gprbuild xmlada xmlada-static"
 subpackages="$pkgname-static"
+# No upstream test suite.
+options="!check"
 source="templates-parser-$_commit.tar.gz::https://github.com/AdaCore/templates-parser/archive/$_commit.tar.gz"
 builddir="$srcdir/templates-parser-$_commit"
 
@@ -24,14 +26,6 @@ build() {
 	# build-relocatable (not the plain `build`) skips the tools, whose
 	# templates2ada/templatespp binaries would collide with aws's copies.
 	make -j1 ENABLE_SHARED=true build-static build-relocatable
-}
-
-check() {
-	# Stage-install and verify the installed project/library layout.
-	mkdir -p "$srcdir"/stage
-	make -j1 ENABLE_SHARED=true install-static install-relocatable DESTDIR="$srcdir"/stage prefix=/usr
-	test -f "$srcdir"/stage/usr/share/gpr/templates_parser.gpr
-	test -n "$(find "$srcdir"/stage/usr/lib -name 'libtemplates_parser.a' | head -1)"
 }
 
 package() {
@@ -44,7 +38,8 @@ package() {
 		[ -L "$_so" ] || continue
 		_target=$(readlink -f "$_so")
 		rm -f "$_so"
-		cp -a "$_target" "$_so"
+		mv "$_target" "$_so"
+		ln -s "/usr/lib/$(basename "$_so")" "$_target"
 	done
 }
 

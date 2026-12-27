@@ -29,7 +29,8 @@ apkbuild="$root/testing/$pkg/APKBUILD"
 [ -f "$apkbuild" ] || { echo "no such aport: $apkbuild" >&2; exit 1; }
 
 url="https://github.com/moebiusV/$pkg/archive/refs/tags/$tag.tar.gz"
-tmp=$(mktemp -d)
+mkdir -p "$root/.work/tmp"
+tmp=$(mktemp -d "$root/.work/tmp/release-checksum.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 
 echo "fetching $url"

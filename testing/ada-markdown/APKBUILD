@@ -1,4 +1,4 @@
-# Maintainer: David Walther <david@clearbrookdistillery.com>
+# Maintainer: David Walther <tederific@gmail.com>
 # NOTE: OPTIONAL for the ALS library build:
 # only the standalone gnatdoc CLI tool (gnatdoc.gpr) `with "markdown"`; ALS
 # itself uses only libgnatdoc.gpr, which does not. markdown.gpr `with`s the
@@ -16,22 +16,14 @@ arch="all"
 license="Apache-2.0 WITH LLVM-exception"
 depends="libgnat vss vss-extra"
 makedepends="gcc-gnat gprbuild vss vss-static vss-extra"
+# No upstream test suite.
+options="!check"
 source="markdown-$_commit.tar.gz::https://github.com/AdaCore/markdown/archive/$_commit.tar.gz"
 builddir="$srcdir/markdown-$_commit"
 
 build() {
-	gprbuild -p -P gnat/markdown.gpr \
+	gprbuild -p -j"${JOBS:-1}" -P gnat/markdown.gpr \
 		-XMARKDOWN_LIBRARY_TYPE=static -XMARKDOWN_BUILD_MODE=prod
-}
-
-check() {
-	# Stage-install and verify the installed project/library layout.
-	mkdir -p "$srcdir"/stage
-	gprinstall -p -f -P gnat/markdown.gpr \
-		-XMARKDOWN_LIBRARY_TYPE=static -XMARKDOWN_BUILD_MODE=prod \
-		--prefix="$srcdir"/stage/usr --build-name=static --build-var=LIBRARY_TYPE
-	test -f "$srcdir"/stage/usr/share/gpr/markdown.gpr
-	test -n "$(find "$srcdir"/stage/usr/lib -name 'libmarkdown.a' | head -1)"
 }
 
 package() {

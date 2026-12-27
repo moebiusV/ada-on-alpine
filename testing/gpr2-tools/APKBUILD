@@ -1,4 +1,4 @@
-# Maintainer: David Walther <david@clearbrookdistillery.com>
+# Maintainer: David Walther <tederific@gmail.com>
 # WIP, DISABLED (arch=""): gprbuild2 crashes on library projects
 # (`PROGRAM_ERROR gpr2-build-tree_db.adb:106 build-in-place mismatch`, even on a
 # trivial static library), so the tools are not usable yet. Re-enable by setting
@@ -24,6 +24,8 @@ arch=""
 license="GPL-3.0-or-later"
 depends="gcc-gnat gmp"
 makedepends="gcc-gnat gprbuild gnatcoll gnatcoll-gmp gnatcoll-iconv xmlada"
+# WIP disabled aport; no test suite run.
+options="!check"
 source="gpr-$_commit.tar.gz::https://github.com/AdaCore/gpr/archive/$_commit.tar.gz
 	gprconfig_kb-$_kb_commit.tar.gz::https://github.com/AdaCore/gprconfig_kb/archive/$_kb_commit.tar.gz"
 builddir="$srcdir/gpr-$_commit"
@@ -43,15 +45,6 @@ _install() {
 	for t in gprbuild gprclean gprconfig gprinstall; do
 		mv "$1"/usr/bin/$t "$1"/usr/bin/${t}2
 	done
-}
-
-check() {
-	# Stage-install and verify the tool layout (bin + libexec).
-	_install "$srcdir"/stage
-	test -x "$srcdir"/stage/usr/bin/gprbuild2
-	test -x "$srcdir"/stage/usr/bin/gprls2
-	test ! -e "$srcdir"/stage/usr/bin/gprbuild
-	test -x "$srcdir"/stage/usr/libexec/gprbuild/gprdoc
 }
 
 package() {

@@ -1,35 +1,29 @@
 # Contributor: Ian Douglas Scott <ian@iandouglasscott.com>
-# Maintainer: Ian Douglas Scott <ian@iandouglasscott.com>
+# Maintainer: David Walther <tederific@gmail.com>
 pkgname=gprbuild
-pkgver=26.0.0_git20260518
-pkgrel=1
-_commit="2781289e9e2bdc31350962211b7ef792d7d31c6f"
-_xmlada_commit="9823ffb294187897a08b14bbce00743ff647cae1"
-_kb_commit="ba383a7fa2a1ce8d27d44b00b8052acc0d49493c"
+pkgver=26.0.0
+pkgrel=0
 pkgdesc="Builder for multi-language systems"
-url="https://github.com/AdaCore/gprbuild"
 arch="all"
+url="https://github.com/AdaCore/gprbuild"
 license="GPL-3.0-or-later"
-# On 32-bit targets gcc-gnat >= 16.2.0-r2 has the fix for the musl time64
-# mismatch in the GNAT runtime (docs/bugs/gnat-32bit-musl-time64-mismatch/):
-# without it gprconfig hangs at exit on x86, armv7 and armhf.
-case "$CARCH" in
-x86|armv7|armhf) depends="gcc-gnat>=16.2.0-r2" ;;
-*) depends="gcc-gnat" ;;
-esac
-makedepends="build-base which gawk"
-source="gprbuild-$_commit.tar.gz::https://github.com/AdaCore/gprbuild/archive/$_commit.tar.gz
-	xmlada-$_xmlada_commit.tar.gz::https://github.com/AdaCore/xmlada/archive/$_xmlada_commit.tar.gz
-	gprconfig_kb-$_kb_commit.tar.gz::https://github.com/AdaCore/gprconfig_kb/archive/$_kb_commit.tar.gz
+depends="gcc-gnat"
+makedepends="which gawk"
+source="gprbuild-$pkgver.tar.gz::https://github.com/AdaCore/gprbuild/archive/refs/tags/v$pkgver.tar.gz
+	xmlada-$pkgver.tar.gz::https://github.com/AdaCore/xmlada/archive/refs/tags/v$pkgver.tar.gz
+	gprconfig_kb-$pkgver.tar.gz::https://github.com/AdaCore/gprconfig_kb/archive/refs/tags/v$pkgver.tar.gz
 	alpine.xml
+	0002-fix-generic-formal-parameter-use.patch
+	0003-add-unused-Disable_Linking-attribute.patch
+	0004-fix-memory-leaks.patch
+	0005-fix-toolchain-localization.patch
 	"
-builddir="$srcdir/gprbuild-$_commit"
 
 _bootstrap() {
 	GNATMAKEFLAGS="-j${JOBS:-1}" ./bootstrap.sh \
 		--prefix=/usr \
-		--with-xmlada="$srcdir"/xmlada-$_xmlada_commit \
-		--with-kb="$srcdir"/gprconfig_kb-$_kb_commit \
+		--with-xmlada="$srcdir"/xmlada-$pkgver \
+		--with-kb="$srcdir"/gprconfig_kb-$pkgver \
 		"$@"
 }
 
@@ -37,42 +31,32 @@ build() {
 	# Upstream's knowledge base only knows glibc triples, so on Alpine's other
 	# native targets (aarch64-alpine-linux-musl, ...) gprbuild finds no archive
 	# builder and silently skips linking.  alpine.xml adds the missing rules.
-	cp "$srcdir"/alpine.xml "$srcdir"/gprconfig_kb-$_kb_commit/db/
+	cp "$srcdir"/alpine.xml "$srcdir"/gprconfig_kb-$pkgver/db/
+
 	_bootstrap --build
 }
 
 check() {
 	# Upstream's testsuite needs AdaCore's e3 infrastructure; smoke-test a
 	# staged install instead.
-	set -x
-	uname -a; ls -l "$srcdir"/gprbuild-$_commit/gprbuild* 2>/dev/null || true
 	DESTDIR="$srcdir"/stage _bootstrap --install
-	file "$srcdir"/stage/usr/bin/gprbuild 2>/dev/null || true
-	rc=0; "$srcdir"/stage/usr/bin/gprbuild --version || rc=$?
-	echo "gprbuild --version exit status: $rc"
-	vrc=$rc; probe=""
-	if [ "$vrc" != 0 ]; then
-		# armv7 under QEMU: SIGSEGV at start-up (s-intman.adb:136).  Probe
-		# whether the stack limit is the cause.
-		probe="ulimit -s: $(ulimit -s)"
-		for lim in 65536 unlimited; do
-			r=0; (ulimit -s $lim; "$srcdir"/stage/usr/bin/gprbuild --version >/dev/null 2>&1) || r=$?
-			probe="$probe; stack $lim: exit $r"
-		done
-	fi
-	mkdir -p "$srcdir"/smoke && cd "$srcdir"/smoke
-	printf 'project Hello is\n   for Main use ("hello.adb");\nend Hello;\n' > hello.gpr
-	printf 'with Ada.Text_IO;\nprocedure Hello is\nbegin\n   Ada.Text_IO.Put_Line ("ok");\nend Hello;\n' > hello.adb
-	rc=0
-	"$srcdir"/stage/usr/bin/gprbuild -vh -P hello.gpr || rc=$?
-	echo "gprbuild exit status: $rc"; ls -la
-	if [ "$rc" != 0 ] || [ ! -x hello ]; then
-		echo "--- hello was not linked; verbose rerun:"
-		"$srcdir"/stage/usr/bin/gprbuild -v -f -P hello.gpr 2>&1 | tail -35
-		set +x
-		echo "DIAG: uname=$(uname -m) --version exit=$vrc; $probe"
-		return 1
-	fi
+	"$srcdir"/stage/usr/bin/gprbuild --version
+
+	mkdir -p "$srcdir"/smoke
+	cd "$srcdir"/smoke
+	cat > hello.gpr <<-EOF
+		project Hello is
+		   for Main use ("hello.adb");
+		end Hello;
+	EOF
+	cat > hello.adb <<-EOF
+		with Ada.Text_IO;
+		procedure Hello is
+		begin
+		   Ada.Text_IO.Put_Line ("ok");
+		end Hello;
+	EOF
+	"$srcdir"/stage/usr/bin/gprbuild -P hello.gpr
 	[ "$(./hello)" = ok ]
 }
 
@@ -81,8 +65,12 @@ package() {
 }
 
 sha512sums="
-cff86ffbbb9cb0c92337ac81dffc37946f61d13a1e066479984d0ca8b28c2bcdf7e38681c8a49b8ec456aa317c23ae026245fffe523dba3527dde417da85aa39  gprbuild-2781289e9e2bdc31350962211b7ef792d7d31c6f.tar.gz
-fb5718ee5e3a6932eacbf861aef3d75718e5892cf28ac49697fb589839517e721ff4533ef046ca25ed291af235c9b92d9d5383e3ed4be48a35d789411fc30db4  xmlada-9823ffb294187897a08b14bbce00743ff647cae1.tar.gz
-ed5b663df7cea9ea50a0fc8033c4ce0262796c35bb5d5849e6d1cef306247eec157235c8d6335cfa441bf7ada43322ccfdb3fe33694906cd9264a39c83e157a5  gprconfig_kb-ba383a7fa2a1ce8d27d44b00b8052acc0d49493c.tar.gz
+e5a5dcaf0162154793b23655a9804453498b230a377ae45eabe67f51e15ff69194d98a6b6839fd2ebb0d136e3128e47d296da10ea7be67bec8dbed1d016a1777  gprbuild-26.0.0.tar.gz
+0c46e2dce18a2040973a5b89b1fb89c838f0784b8f9d8668102006a808eaa7c96cdedd0c2078959b961da360f722d55f60cc195390c80adf5bd3d50e80922543  xmlada-26.0.0.tar.gz
+8125c05da4374b14aee34d429715dac4a08e21cf9c9a2b06931d619ccbf315e3b2e64f06d1b6f3ef6b7403b8d08c53210bf3dd79f5762fa1b1a62a0ea725c814  gprconfig_kb-26.0.0.tar.gz
 f04b85a58210c99bcbbdb054ec2c5f6551a0cf635276008e62818ba621d2c8573f351d5d983e7e3c8f514c74c5a15ae1bf98314cc69a594c37c7b347580faa72  alpine.xml
+1a3c3433bbba85fcf7fe7bde934293435e66bf433676460b4fc4b5244ac9f34b4a9dde9789418178e564f30c297188c2c7e219ee98c6a03abb60c6ef48cc6b40  0002-fix-generic-formal-parameter-use.patch
+c6d71a4032885e3b9106c077ce8189b34ad6d274c7e3defcbc81461e79b3af98ca8130c14e2b6871eecd5f3af16c6341506a546b7ce17e1b121391f73d8b3e55  0003-add-unused-Disable_Linking-attribute.patch
+88adb20af81e327d6dd07fba01e9e4f5e34ff650aea086dc8a349f5b2a0305dd8914111f921ed2ff1f3db28776ce24de02912b6c01806e64403b979989ba67b8  0004-fix-memory-leaks.patch
+738fbd9364a71be7e079f4f9eee23f593fde8349d37ea395e6f3d27c7f6fae1ddd611c0c96fba575fc0ce053641bd437ed031e78969e35ec06599404d963a772  0005-fix-toolchain-localization.patch
 "

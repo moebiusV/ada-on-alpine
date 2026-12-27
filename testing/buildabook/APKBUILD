@@ -1,4 +1,4 @@
-# Maintainer: David Walther <david@clearbrookdistillery.com>
+# Maintainer: David Walther <tederific@gmail.com>
 pkgname=buildabook
 pkgver=0.1.0_git20261126
 pkgrel=0
@@ -16,11 +16,11 @@ source="buildabook-$_commit.tar.gz::https://github.com/moebiusV/buildabook/archi
 builddir="$srcdir/buildabook-$_commit"
 
 build() {
-	gprbuild -P buildabook.gpr -p
+	gprbuild -P buildabook.gpr -p -j"${JOBS:-1}"
 }
 
 check() {
-	gprbuild -P tests/tests.gpr -p
+	gprbuild -P tests/tests.gpr -p -j"${JOBS:-1}"
 	./tests/tests
 
 	# The checked-in parsers must be what the installed hbnf generates from

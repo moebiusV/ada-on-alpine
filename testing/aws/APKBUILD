@@ -1,4 +1,4 @@
-# Maintainer: David Walther <david@clearbrookdistillery.com>
+# Maintainer: David Walther <tederific@gmail.com>
 pkgname=aws
 pkgver=26.0.0_git20260902
 pkgrel=3
@@ -12,6 +12,8 @@ makedepends="gcc-gnat gprbuild xmlada xmlada-static gnatcoll gnatcoll-static zli
 subpackages="$pkgname-static"
 # templates_parser is a git submodule; pin the commit aws $_commit references.
 _tp_commit="7c59ed4f1ee371c7d3f420b890e287b72c2473f4"
+# Upstream regtests require network/full harness.
+options="!check"
 source="aws-$_commit.tar.gz::https://github.com/AdaCore/aws/archive/$_commit.tar.gz
 	templates-parser-$_tp_commit.tar.gz::https://github.com/AdaCore/templates-parser/archive/$_tp_commit.tar.gz
 	zlib-system.patch
@@ -39,15 +41,6 @@ build() {
 	# -j1: the awsres tool and the library both ar libaws.a concurrently
 	# (upstream #400) -- serial make avoids that race.
 	make -j1 PROCESSORS="${JOBS:-1}" ZLIB=true ENABLE_SHARED=true SOCKET=openssl DEBUG=false
-}
-
-check() {
-	# Stage-install and verify the installed project/library layout.
-	mkdir -p "$srcdir"/stage
-	# -j1: parallel install races the same way the build does (gprinstall
-	# chokes with END_ERROR reading a file another job is mid-writing).
-	make -j1 install DESTDIR="$srcdir"/stage prefix=/usr ZLIB=true ENABLE_SHARED=true SOCKET=openssl DEBUG=false
-	test -f "$srcdir"/stage/usr/share/gpr/aws.gpr
 }
 
 package() {

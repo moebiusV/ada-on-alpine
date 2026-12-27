@@ -1,4 +1,4 @@
-# Maintainer: David Walther <david@clearbrookdistillery.com>
+# Maintainer: David Walther <tederific@gmail.com>
 pkgname=hbnf
 pkgver=0.8.0_git20261113
 pkgrel=0
@@ -22,7 +22,7 @@ source="$pkgname-$_commit.tar.gz::https://github.com/moebiusV/$pkgname/archive/$
 builddir="$srcdir/$pkgname-$_commit"
 
 build() {
-	gprbuild -P libhbnf.gpr -p -XLIBRARY_TYPE=static
+	gprbuild -P libhbnf.gpr -p -j"${JOBS:-1}" -XLIBRARY_TYPE=static
 	# hbnf links -static (see hbnf.gpr) so the shipped binary runs on glibc and
 	# musl alike. gprbuild emits -lgnat-15/-lgnarl-15 (versioned), but Alpine
 	# ships the static runtime unversioned as libgnat.a/libgnarl.a.  Provide
@@ -35,12 +35,12 @@ build() {
 	mkdir -p "$linklib"
 	ln -sf "$ADALIB/libgnat.a"  "$linklib/libgnat-$GNAT_MAJOR.a"
 	ln -sf "$ADALIB/libgnarl.a" "$linklib/libgnarl-$GNAT_MAJOR.a"
-	gprbuild -P hbnf.gpr -p -XLIBRARY_TYPE=static -largs -L"$linklib"
+	gprbuild -P hbnf.gpr -p -j"${JOBS:-1}" -XLIBRARY_TYPE=static -largs -L"$linklib"
 }
 
 check() {
 	# hbnf_emit_check: the C/Ada emitters against the schema grammar.
-	gprbuild -P tests/check.gpr -p
+	gprbuild -P tests/check.gpr -p -j"${JOBS:-1}"
 	./tests/hbnf_emit_check tests/server.hbnf hbnf_schema.hbnf
 
 	# The schema grammar (tests/accept and tests/reject) and the portable
@@ -53,8 +53,8 @@ check() {
 	# The CLI emits a self-contained C parser; smoke-test that it compiles.
 	# Generate into a mktemp dir (the djb dance) rather than a fixed /tmp
 	# path, so two concurrent builds can't collide.
-	tmpdir=$(mktemp -d)
-	trap 'rm -rf "$tmpdir"' EXIT
+	tmpdir="$srcdir"/check-tmp
+	mkdir -p "$tmpdir"
 	./hbnf tests/server.hbnf --backend=c --templates=templates > "$tmpdir/hbnf-out.c"
 	cc -std=gnu11 -D_GNU_SOURCE -c "$tmpdir/hbnf-out.c" -o "$tmpdir/hbnf-out.o"
 }

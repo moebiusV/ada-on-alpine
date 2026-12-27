@@ -1,4 +1,4 @@
-# Maintainer: David Walther <david@clearbrookdistillery.com>
+# Maintainer: David Walther <tederific@gmail.com>
 pkgname=imsg-ada
 pkgver=0.4.1_git20261019
 pkgrel=0
@@ -22,18 +22,18 @@ build() {
 	# Relocatable first: imsg.gpr doesn't split its object dir by Library_Type,
 	# so build the shared lib first (-fPIC objects) and let the static archive
 	# reuse them (PIC objects are valid in a .a; the reverse fails the .so link).
-	gprbuild -P imsg.gpr -p -XLIBRARY_TYPE=relocatable
-	gprbuild -P imsg.gpr -p -XLIBRARY_TYPE=static
+	gprbuild -P imsg.gpr -p -j"${JOBS:-1}" -XLIBRARY_TYPE=relocatable
+	gprbuild -P imsg.gpr -p -j"${JOBS:-1}" -XLIBRARY_TYPE=static
 }
 
 check() {
-	gprbuild -P tests/check.gpr -p
+	gprbuild -P tests/check.gpr -p -j"${JOBS:-1}"
 	./tests/imsg_check
 
 	# C <-> Ada interop: a C harness hand-rolls one frame exactly as portable
 	# imsg.c's imsg_compose does and writes it to stdout; the Ada c_interop
 	# decodes it, proving the two sides agree byte-for-byte.
-	gprbuild -P tests/c_interop.gpr -p
+	gprbuild -P tests/c_interop.gpr -p -j"${JOBS:-1}"
 	cc -o tests/c_compose tests/c_compose.c
 	./tests/c_compose > tests/c_frame.bin
 	./tests/c_interop tests/c_frame.bin

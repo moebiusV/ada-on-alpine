@@ -1,4 +1,4 @@
-# Maintainer: David Walther <david@clearbrookdistillery.com>
+# Maintainer: David Walther <tederific@gmail.com>
 pkgname=soja
 pkgver=0.1.0_git20261114
 pkgrel=0
@@ -21,7 +21,7 @@ subpackages="$pkgname-doc"
 build() {
 	# The parsers hbnf generated are in src/, so hbnf is not needed here.
 	for d in soja sojadb sojactl; do
-		(cd cmd/$d && gprbuild -P $d.gpr -p -XLIBRARY_TYPE=static)
+		(cd cmd/$d && gprbuild -P $d.gpr -p -j"${JOBS:-1}" -XLIBRARY_TYPE=static)
 	done
 }
 
@@ -29,7 +29,7 @@ check() {
 	# Unit checks that need nothing but the build (the end-to-end run, tests/
 	# e2e.sh, installs ngircd and needs root: run it by hand).
 	for t in sqlite oauth webpush certgen scfg; do
-		gprbuild -P tests/${t}_check.gpr -p
+		gprbuild -P tests/${t}_check.gpr -p -j"${JOBS:-1}"
 		./tests/${t}_check
 	done
 }

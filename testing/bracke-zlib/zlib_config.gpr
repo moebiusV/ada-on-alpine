@@ -13,9 +13,9 @@ abstract project Zlib_Config is
    Alire_Host_Distro := "unknown";
 
    Ada_Compiler_Switches := External_As_List ("ADAFLAGS", " ");
-   Ada_Compiler_Switches := Ada_Compiler_Switches & ("-O2", "-g");
+   Ada_Compiler_Switches := Ada_Compiler_Switches & ("-O2");
 
    type Build_Profile_Kind is ("release", "validation", "development");
-   Build_Profile : Build_Profile_Kind := "development";
+   Build_Profile : Build_Profile_Kind := "release";
 
 end Zlib_Config;

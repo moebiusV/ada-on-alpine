@@ -12,7 +12,8 @@ ROOT=$(cd "$(dirname "$0")" && pwd)
 PKGS="$ROOT/.work/packages"
 [ -d "$PKGS" ] || { echo "error: $PKGS missing; run ./build.sh first" >&2; exit 1; }
 
-tmp=$(mktemp -d)
+mkdir -p "$ROOT/.work/tmp"
+tmp=$(mktemp -d "$ROOT/.work/tmp/build-image.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 cp -a "$PKGS" "$tmp/pkgs"
 

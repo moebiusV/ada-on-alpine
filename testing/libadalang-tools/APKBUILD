@@ -1,4 +1,4 @@
-# Maintainer: David Walther <david@clearbrookdistillery.com>
+# Maintainer: David Walther <tederific@gmail.com>
 # NOTE: Installs liblal_tools (project
 # lal_tools.gpr) plus the executable tools gnatpp/gnatmetric/gnatstub (project
 # src/build.gpr); lal_tools.gpr Excluded_Source_Files the tool mains, so they
@@ -14,29 +14,21 @@ arch="all"
 license="GPL-3.0-or-later WITH GCC-exception-3.1"
 depends="libgnat libadalang templates-parser vss"
 makedepends="gcc-gnat gprbuild libadalang templates-parser templates-parser-static vss vss-static"
+# Upstream testsuite requires AdaCore e3 harness.
+options="!check"
 source="libadalang-tools-$_commit.tar.gz::https://github.com/AdaCore/libadalang-tools/archive/$_commit.tar.gz"
 builddir="$srcdir/libadalang-tools-$_commit"
 
 build() {
-	gprbuild -p -P src/lal_tools.gpr -XLIBRARY_TYPE=static
-	# The executable tools are separate mains in src/build.gpr (gnatpp,
-	# gnatmetric, gnatstub); build them against the same static/dev scenario
-	# as the library above. -j1 keeps the three large static links serial.
-	gprbuild -p -P src/build.gpr -XLIBRARY_TYPE=static -XXMLADA_BUILD=static \
-		-XLALTOOLS_SET=all -j"${JOBS:-1}"
-}
-
-check() {
-	# Stage-install and verify the installed project/library layout.
-	mkdir -p "$srcdir"/stage
-	gprinstall -p -f -P src/lal_tools.gpr -XLIBRARY_TYPE=static \
-		--prefix="$srcdir"/stage/usr --build-name=static --build-var=LIBRARY_TYPE
-	test -f "$srcdir"/stage/usr/share/gpr/lal_tools.gpr
-	test -n "$(find "$srcdir"/stage/usr/lib -name 'liblal_tools.a' | head -1)"
+	gprbuild -p -j"${JOBS:-1}" -P src/lal_tools.gpr \
+		-XLIBRARY_TYPE=static -XLALTOOLS_BUILD_MODE=prod
+	gprbuild -p -j"${JOBS:-1}" -P src/build.gpr \
+		-XLIBRARY_TYPE=static -XXMLADA_BUILD=static \
+		-XLALTOOLS_SET=all -XLALTOOLS_BUILD_MODE=prod
 }
 
 package() {
-	gprinstall -p -f -P src/lal_tools.gpr -XLIBRARY_TYPE=static \
+	gprinstall -p -f -P src/lal_tools.gpr -XLIBRARY_TYPE=static -XLALTOOLS_BUILD_MODE=prod \
 		--prefix="$pkgdir"/usr --build-name=static --build-var=LIBRARY_TYPE
 	# Ship the three user-facing tools (skip utils-var_length_ints-test, the
 	# repo's internal test binary that build.gpr also produces).

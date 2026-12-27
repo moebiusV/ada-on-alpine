@@ -34,7 +34,7 @@ builds and is tested as a whole.
 | Target | Kind | Alpine today | Ours | Content |
 | --- | --- | --- | --- | --- |
 | `gprbuild` | MR | testing 25.0.0 | 26.0.0 | Version bump; `alpine.xml` so gprbuild links on musl triples other than x86_64; requires `gcc-gnat` >= 16.2.0-r2 on 32-bit targets, for the GNAT time64 fix that Alpine now ships |
-| `abuild` | MR | main 3.18.0_rc7-r1 | 3.18.0_rc7-r2 | Two commits (`docs/mr/abuild/`): no `-fstack-clash-protection` in the default `CFLAGS`/`CXXFLAGS` on armhf and armv7, where GCC 15 miscompiles with it; and the per-architecture flags (`-fno-plt`, `pack-relative-relocs`) follow the target architecture, not the one abuild was built on. Built and installed first in every build; dropped here once merged |
+| `abuild` | MR (!594) | main 3.19.0_rc2-r0 | 3.19.0_rc2-r1 | Carries only `docs/mr/abuild/` (`!594`, target `default-$CARCH.conf`); the ARM stack-clash patch is dropped (fixed by `!114442` and GCC 16.2.0). Built last; the Ada toolchain no longer depends on it |
 | `afl++` | MR | community 4.40c | 5.03c | Version bump; GCC-only build that drops upstream's broken `clang22-rtlib` dependency |
 | `odin` | retired | testing 0.2026.07 | — | Dropped from the overlay: Alpine already ships it, and our rewrite lacked its vendor-library build. At most a version-bump MR against Alpine's own aport (ours was 2026.09) |
 | `vlang` | retired | testing 0.4.11 | — | Dropped from the overlay: Alpine already ships it, and our rewrite lacked `thirdparty/` and the built tools. At most a version-bump MR against Alpine's own aport (ours was 0.5.2) |

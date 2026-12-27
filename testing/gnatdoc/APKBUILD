@@ -1,4 +1,4 @@
-# Maintainer: David Walther <david@clearbrookdistillery.com>
+# Maintainer: David Walther <tederific@gmail.com>
 # NOTE: libgnatdoc.gpr is a PLAIN project upstream (no Library_Name/Kind), so
 # ALS normally compiles gnatdoc's sources in-tree. This package precompiles them
 # into libgnatdoc.a at package time and ships an Externally_Built project, so
@@ -20,20 +20,10 @@ source="gnatdoc-$_commit.tar.gz::https://github.com/AdaCore/gnatdoc/archive/$_co
 builddir="$srcdir/gnatdoc-$_commit"
 
 build() {
-	# Standalone gnatdoc CLI: upstream's plain libgnatdoc (sources compiled
-	# in-tree) plus the driver, with gpr2 + markdown + vss_xml static-linked.
-	gprbuild -p -j"${JOBS:-1}" -P gnat/gnatdoc.gpr \
-		-XGPR_UNIT_PROVIDER_LIBRARY_TYPE=static -XGPR_UNIT_PROVIDER_BUILD=debug \
-		-XVSS_LIBRARY_TYPE=static -XMARKDOWN_LIBRARY_TYPE=static \
-		-XLIBADALANG_LIBRARY_TYPE=static -XLANGKIT_SUPPORT_LIBRARY_TYPE=static \
-		-XPRETTIER_ADA_LIBRARY_TYPE=static -XGPR2_LIBRARY_TYPE=static
-
-	# Precompile libgnatdoc as a static library for downstream consumers (ALS):
-	# a library-project form of gnat/libgnatdoc.gpr in its own object dir, so it
-	# doesn't clash with the CLI's ../.objs. Consumers link libgnatdoc.a instead
-	# of compiling the sources into a shared /tmp Object_Dir.
-	mkdir -p gnat-lib
-	cat > gnat-lib/libgnatdoc.gpr <<'GPR'
+	# Turn upstream's plain gnat/libgnatdoc.gpr into a static library project
+	# so the single gnatdoc build below produces both libgnatdoc.a and bin/gnatdoc
+	# without compiling the library sources twice.
+	cat > gnat/libgnatdoc.gpr <<'GPR'
 with "libadalang";
 with "vss_regexp";
 with "vss_os";
@@ -50,24 +40,28 @@ library project LibGNATdoc is
    for Library_Kind use Library_Type;
 
    package Compiler is
-      for Switches ("Ada") use
-        ("-g", "-gnat2022", "-gnatW8", "-gnatygO", "-gnata", "-gnatwa");
+      for Switches ("Ada") use ("-O2", "-gnat2022", "-gnatW8", "-gnatwa");
    end Compiler;
 end LibGNATdoc;
 GPR
-	gprbuild -p -P gnat-lib/libgnatdoc.gpr -XLIBRARY_TYPE=static
+	# Standalone gnatdoc CLI + libgnatdoc.a in one pass, optimized.
+	gprbuild -p -j"${JOBS:-1}" -P gnat/gnatdoc.gpr \
+		-XGPR_UNIT_PROVIDER_LIBRARY_TYPE=static -XGPR_UNIT_PROVIDER_BUILD=debug \
+		-XVSS_LIBRARY_TYPE=static -XMARKDOWN_LIBRARY_TYPE=static \
+		-XLIBADALANG_LIBRARY_TYPE=static -XLANGKIT_SUPPORT_LIBRARY_TYPE=static \
+		-XPRETTIER_ADA_LIBRARY_TYPE=static -XGPR2_LIBRARY_TYPE=static \
+		-cargs -O2
 }
 
 check() {
-	test -n "$(find "$builddir"/.objs -name '*.o' | head -1)"
-	test -x "$builddir"/bin/gnatdoc
+	test -f "$builddir"/.objs-lib/lib/libgnatdoc.a
 	test -f "$builddir"/share/gnatdoc/html/template/unit.xhtml
-	test -n "$(find "$builddir"/.objs-lib -name 'libgnatdoc.a' | head -1)"
+	"$builddir"/bin/gnatdoc --help >/dev/null
 }
 
 package() {
 	# Install the prebuilt library (.a + .ali + sources + Externally_Built .gpr).
-	gprinstall -p -f -P gnat-lib/libgnatdoc.gpr -XLIBRARY_TYPE=static \
+	gprinstall -p -f -P gnat/libgnatdoc.gpr -XLIBRARY_TYPE=static \
 		--prefix="$pkgdir"/usr --build-name=static --build-var=LIBRARY_TYPE
 
 	# Install the standalone gnatdoc CLI and its rendering templates.

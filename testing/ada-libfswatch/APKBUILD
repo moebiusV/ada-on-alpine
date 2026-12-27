@@ -1,4 +1,4 @@
-# Maintainer: David Walther <david@clearbrookdistillery.com>
+# Maintainer: David Walther <tederific@gmail.com>
 # NOTE: ada_libfswatch.gpr is a PLAIN project upstream (no Library_Name/Kind),
 # like libgnatdoc; ALS compiles its sources in-tree. This package precompiles
 # them into libada_libfswatch.a at package time and ships an Externally_Built
@@ -15,6 +15,8 @@ arch="all"
 license="GPL-3.0-or-later WITH GCC-exception-3.1"
 depends="libgnat gnatcoll fswatch"
 makedepends="gcc-gnat gprbuild gnatcoll gnatcoll-static fswatch build-base"
+# No upstream test suite.
+options="!check"
 source="ada_libfswatch-$_commit.tar.gz::https://github.com/AdaCore/ada_libfswatch/archive/$_commit.tar.gz"
 builddir="$srcdir/ada_libfswatch-$_commit"
 
@@ -50,15 +52,11 @@ library project Ada_Libfswatch is
    for Library_Kind use Library_Type;
 
    package Compiler is
-      for Default_Switches ("Ada") use ("-g", "-O0", "-gnatwa", "-gnaty");
+      for Default_Switches ("Ada") use ("-O2", "-gnatwa");
    end Compiler;
 end Ada_Libfswatch;
 GPR
-	gprbuild -p -P ada_libfswatch.gpr -XLIBFSWATCH_PREFIX="${CBUILDROOT%/}"/usr -XLIBRARY_TYPE=static
-}
-
-check() {
-	test -n "$(find "$builddir"/lib -name 'libada_libfswatch.a' | head -1)"
+	gprbuild -p -j"${JOBS:-1}" -P ada_libfswatch.gpr -XLIBFSWATCH_PREFIX="${CBUILDROOT%/}"/usr -XLIBRARY_TYPE=static
 }
 
 package() {

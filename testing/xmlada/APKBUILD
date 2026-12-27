@@ -1,4 +1,4 @@
-# Maintainer: David Walther <david@clearbrookdistillery.com>
+# Maintainer: David Walther <tederific@gmail.com>
 pkgname=xmlada
 pkgver=26.0.0_git20260615
 pkgrel=1
@@ -44,7 +44,8 @@ package() {
 		[ -L "$_so" ] || continue
 		_target=$(readlink -f "$_so")
 		rm -f "$_so"
-		cp -a "$_target" "$_so"
+		mv "$_target" "$_so"
+		ln -s "/usr/lib/$(basename "$_so")" "$_target"
 	done
 }
 

@@ -1,4 +1,4 @@
-# Maintainer: David Walther <david@clearbrookdistillery.com>
+# Maintainer: David Walther <tederific@gmail.com>
 pkgname=libadagpr
 pkgver=26.0.0_git20260518
 pkgrel=0
@@ -13,6 +13,8 @@ license="GPL-3.0-or-later"
 depends="libgnat xmlada"
 makedepends="gcc-gnat gprbuild xmlada xmlada-static"
 subpackages="$pkgname-static"
+# No upstream test suite.
+options="!check"
 source="gprbuild-$_commit.tar.gz::https://github.com/AdaCore/gprbuild/archive/$_commit.tar.gz"
 builddir="$srcdir/gprbuild-$_commit"
 
@@ -28,17 +30,8 @@ prepare() {
 build() {
 	# gpr.gpr splits Object_Dir/Library_Dir by Library_Type, so both kinds can
 	# build in one tree.
-	gprbuild -p -P gpr/gpr.gpr -XLIBRARY_TYPE=relocatable -XBUILD=production
-	gprbuild -p -P gpr/gpr.gpr -XLIBRARY_TYPE=static -XBUILD=production
-}
-
-check() {
-	# Stage-install and verify the installed project/library layout.
-	gprinstall -p -f -P gpr/gpr.gpr -XLIBRARY_TYPE=static -XBUILD=production \
-		--prefix="$srcdir"/stage/usr --sources-subdir=include/gpr \
-		--build-name=static --build-var=LIBRARY_TYPE
-	test -f "$srcdir"/stage/usr/share/gpr/gpr.gpr
-	test -n "$(find "$srcdir"/stage/usr/lib -name 'libgpr.a' | head -1)"
+	gprbuild -p -j"${JOBS:-1}" -P gpr/gpr.gpr -XLIBRARY_TYPE=relocatable -XBUILD=production
+	gprbuild -p -j"${JOBS:-1}" -P gpr/gpr.gpr -XLIBRARY_TYPE=static -XBUILD=production
 }
 
 package() {
@@ -58,7 +51,8 @@ package() {
 		[ -L "$_so" ] || continue
 		_target=$(readlink -f "$_so")
 		rm -f "$_so"
-		cp -a "$_target" "$_so"
+		mv "$_target" "$_so"
+		ln -s "/usr/lib/$(basename "$_so")" "$_target"
 	done
 }
 

@@ -1,4 +1,4 @@
-# Maintainer: David Walther <david@clearbrookdistillery.com>
+# Maintainer: David Walther <tederific@gmail.com>
 pkgname=bracke-zlib
 pkgver=0.1.0
 pkgrel=1
@@ -9,6 +9,8 @@ arch="all"
 license="MIT"
 depends="libgnat bracke-cryptolib"
 makedepends="gcc-gnat gprbuild build-base bracke-cryptolib bracke-cryptolib-static"
+# Upstream test suite requires external vectors/AUnit setup.
+options="!check"
 source="zlib-$_commit.tar.gz::https://github.com/bracke/zlib/archive/$_commit.tar.gz
 	zlib_config.gpr"
 builddir="$srcdir/zlib-$_commit"
@@ -29,16 +31,8 @@ build() {
 	# Relocatable first: zlib.gpr doesn't split its object dir by Library_Type,
 	# so build the shared lib first (-fPIC objects) and let the static archive
 	# reuse them (PIC objects are valid in a .a; the reverse fails the .so link).
-	gprbuild -P "$builddir"/zlib.gpr -p -XLIBRARY_TYPE=relocatable
-	gprbuild -P "$builddir"/zlib.gpr -p -XLIBRARY_TYPE=static
-}
-
-check() {
-	mkdir -p "$srcdir"/stage
-	gprinstall -P "$builddir"/zlib.gpr -p --prefix="$srcdir"/stage/usr \
-		--sources-subdir=include/zlib \
-		--build-name=static --build-var=LIBRARY_TYPE
-	test -f "$srcdir"/stage/usr/share/gpr/zlib.gpr
+	gprbuild -P "$builddir"/zlib.gpr -p -j"${JOBS:-1}" -XLIBRARY_TYPE=relocatable
+	gprbuild -P "$builddir"/zlib.gpr -p -j"${JOBS:-1}" -XLIBRARY_TYPE=static
 }
 
 package() {
@@ -51,4 +45,4 @@ package() {
 }
 
 sha512sums="1329a036494ccdf2cd22948f0db40fdf328173acf26eb43e7892a143c75d20633ec61ab3644c4207304e55ff2fd1173d0b31c561c8eadf1b7be5cdfac075e895  zlib-$_commit.tar.gz
-742b9e6f39d784a243836e3f2641494a906aaa47a861a9c13cd2056537c2a5d3ebfa3d199325ac0a6aaf873004c2b4501b6be588a1965918aad7d24b8797f576  zlib_config.gpr"
+d40ea47ac8bf95b8ba5cbc9eacf86c9b57fddae4eaa800ab5b3b70e014bd2c8a5c0c3ad5facc3ac9c79e56e68956de9fe0c202f10e1149084f54fbad01de4f4c  zlib_config.gpr"

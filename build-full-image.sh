@@ -24,7 +24,8 @@ set -eu
 ROOT=$(cd "$(dirname "$0")" && pwd)
 [ -d "$ROOT/.work/packages" ] || { echo "error: .work/packages missing; run ./build.sh first" >&2; exit 1; }
 
-tmp=$(mktemp -d)
+mkdir -p "$ROOT/.work/tmp"
+tmp=$(mktemp -d "$ROOT/.work/tmp/build-full-image.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 
 mkdir -p "$tmp/pkgs"

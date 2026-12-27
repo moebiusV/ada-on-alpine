@@ -1,4 +1,4 @@
-# Maintainer: David Walther <david@clearbrookdistillery.com>
+# Maintainer: David Walther <tederific@gmail.com>
 pkgname=mustache-ada
 pkgver=0.2.1_git20261004
 pkgrel=0
@@ -17,12 +17,12 @@ builddir="$srcdir/$pkgname-$_commit"
 subpackages="$pkgname-static $pkgname-doc"
 
 build() {
-	gprbuild -P mustache.gpr -p -XLIBRARY_TYPE=relocatable
-	gprbuild -P mustache.gpr -p -XLIBRARY_TYPE=static
+	gprbuild -P mustache.gpr -p -j"${JOBS:-1}" -XLIBRARY_TYPE=relocatable
+	gprbuild -P mustache.gpr -p -j"${JOBS:-1}" -XLIBRARY_TYPE=static
 }
 
 check() {
-	gprbuild -P tests/check.gpr -p
+	gprbuild -P tests/check.gpr -p -j"${JOBS:-1}"
 	./tests/mustache_check
 	./tests/spec_check tests/spec
 }

@@ -1,4 +1,4 @@
-# Maintainer: David Walther <david@clearbrookdistillery.com>
+# Maintainer: David Walther <tederific@gmail.com>
 pkgname=gnatcoll
 pkgver=26.0.0_git20260915
 pkgrel=1
@@ -31,9 +31,17 @@ check() {
 
 package() {
 	mkdir -p "$pkgdir/usr"
-	# -L dereferences the lib*.so* symlinks (libgnatcoll_minimal.so.25 ->
-	# .so.25.0): abuild's soname tracer needs the SONAME to be a real file.
-	rsync -aL gnatcoll-core-install/ "$pkgdir/usr/"
+	rsync -a gnatcoll-core-install/ "$pkgdir/usr/"
+
+	# Move versioned SONAME targets to /usr/lib so abuild's non-recursive
+	# scanelf traces them without duplicating the .so binaries.
+	for _so in "$pkgdir"/usr/lib/*.so.*; do
+		[ -L "$_so" ] || continue
+		_target=$(readlink -f "$_so")
+		rm -f "$_so"
+		mv "$_target" "$_so"
+		ln -s "/usr/lib/$(basename "$_so")" "$_target"
+	done
 }
 
 sha512sums="

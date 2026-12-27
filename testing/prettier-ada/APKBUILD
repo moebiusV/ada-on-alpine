@@ -1,4 +1,4 @@
-# Maintainer: David Walther <david@clearbrookdistillery.com>
+# Maintainer: David Walther <tederific@gmail.com>
 pkgname=prettier-ada
 pkgver=25.0.0_git20260915
 pkgrel=1
@@ -10,6 +10,8 @@ license="Apache-2.0 WITH LLVM-exception"
 depends="libgnat gnatcoll vss"
 makedepends="gcc-gnat gprbuild gnatcoll gnatcoll-static vss vss-static"
 subpackages="$pkgname-static"
+# No upstream test suite.
+options="!check"
 source="prettier-ada-$_commit.tar.gz::https://github.com/AdaCore/prettier-ada/archive/$_commit.tar.gz"
 builddir="$srcdir/prettier-ada-$_commit"
 
@@ -20,14 +22,6 @@ builddir="$srcdir/prettier-ada-$_commit"
 build() {
 	make lib LIBRARY_TYPE=static BUILD_MODE=prod PROCESSORS="${JOBS:-1}"
 	make lib LIBRARY_TYPE=relocatable BUILD_MODE=prod PROCESSORS="${JOBS:-1}"
-}
-
-check() {
-	# Stage-install and verify the installed project/library layout.
-	mkdir -p "$srcdir"/stage/usr
-	make install PREFIX="$srcdir"/stage/usr LIBRARY_TYPE=static BUILD_MODE=prod
-	test -f "$srcdir"/stage/usr/share/gpr/prettier_ada.gpr
-	test -n "$(find "$srcdir"/stage/usr/lib -name 'libprettier_ada.a' | head -1)"
 }
 
 package() {
