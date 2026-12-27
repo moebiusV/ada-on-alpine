@@ -2,7 +2,7 @@
 # Every architecture is built by default.  To build fewer, put `[ci only:
 # aarch64,x86]` in the commit message (or the "only" input of a manual run).
 # A stage that runs out of time checkpoints and ci-resume.yml reruns it
-# automatically.  Stages after a skipped one (sg) still run: see build-arch.yml.
+# automatically.
 # (The 32-bit arches x86, armv7 and armhf are re-run in full whenever the toolchain
 # stamp logic in build.sh changes; their caches then rebuild once.)
 # x86_64, x86 and aarch64 run natively on GitHub's runners (x86 as a 32-bit
@@ -34,14 +34,13 @@ concurrency:
 jobs:
   coverage:
     # Every aport under testing/ must be built by some stage in build-arch.yml,
-    # except gpr2-tools (disabled) and gcc (the main/gcc MR carrier: Alpine's
-    # own builders build gcc; it is only built here by hand, for testing).
+    # except gpr2-tools (disabled).
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: |
-          listed=$(grep -E '^ +pkgs: ' .github/workflows/build-arch.yml | sed 's/.*pkgs: //; s/"//g' | tr ' ' '\n' | sort | grep -vx gcc)
-          all=$(ls testing | grep -vxE 'gpr2-tools|gcc' | sort)
+          listed=$(grep -E '^ +pkgs: ' .github/workflows/build-arch.yml | sed 's/.*pkgs: //; s/"//g' | tr ' ' '\n' | sort)
+          all=$(ls testing | grep -vx 'gpr2-tools' | sort)
           diff <(echo "$listed") <(echo "$all") && echo "all aports covered"
 
   plan:

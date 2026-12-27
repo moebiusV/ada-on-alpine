@@ -10,7 +10,7 @@ Ada development environment was also missing: the GNATcoll libraries, XML/Ada,
 AUnit, the Ada Web Server, Libadalang and its tools, and the language server.
 Their dependencies were slow to work out; this repository records the result as
 a set of packages that build in dependency order, pass their checks on x86_64,
-and install cleanly on Alpine **edge** (gcc 15). The intent is to add the
+and install cleanly on Alpine **edge** with gcc 15.  Edge has since moved to gcc 16; the published packages have not yet been rebuilt for it. The intent is to add the
 toolchain packages to Alpine's `main` or `community` repository.
 
 Separately, security work produced Ada packages for a number of security-related
@@ -32,15 +32,12 @@ builds and is tested as a whole.
 
 | Target | Kind | Alpine today | Ours | Content |
 | --- | --- | --- | --- | --- |
-| `gprbuild` | MR | testing 25.0.0 | 26.0.0 | Version bump; `alpine.xml` so gprbuild links on musl triples other than x86_64; requires `gcc-gnat` >= 15.2.0-r10, i.e. the `main/gcc` time64 patch below, for 32-bit targets |
+| `gprbuild` | MR | testing 25.0.0 | 26.0.0 | Version bump; `alpine.xml` so gprbuild links on musl triples other than x86_64; requires `gcc-gnat` >= 16.2.0-r2 on 32-bit targets, for the GNAT time64 fix that Alpine now ships |
 | `abuild` | MR | main 3.18.0_rc7-r1 | 3.18.0_rc7-r2 | Two commits (`docs/mr/abuild/`): no `-fstack-clash-protection` in the default `CFLAGS`/`CXXFLAGS` on armhf and armv7, where GCC 15 miscompiles with it; and the per-architecture flags (`-fno-plt`, `pack-relative-relocs`) follow the target architecture, not the one abuild was built on. Built and installed first in every build; dropped here once merged |
-| `gcc` | MR | main 15.2.0-r9 | 15.2.0-r10 | Three GNAT runtime patches for the overlay's Ada packages: time64 on 32-bit musl (`0044`, `0045`) and the shared Unbounded strings on s390x and riscv64 (`0046`), in `docs/mr/main-gcc/`. Carried in `testing/gcc` (not in the default build order: a full GCC build is long; only x86 has been built from it so far); dropped once the MR is merged |
 | `afl++` | MR | community 4.40c | 5.03c | Version bump; GCC-only build that drops upstream's broken `clang22-rtlib` dependency |
 | `odin` | retired | testing 0.2026.07 | — | Dropped from the overlay: Alpine already ships it, and our rewrite lacked its vendor-library build. At most a version-bump MR against Alpine's own aport (ours was 2026.09) |
 | `vlang` | retired | testing 0.4.11 | — | Dropped from the overlay: Alpine already ships it, and our rewrite lacked `thirdparty/` and the built tools. At most a version-bump MR against Alpine's own aport (ours was 0.5.2) |
 | `fpc` | retired | testing 3.2.2 (added 2020, re-added 2021) | — | Dropped from the overlay. Alpine's aport builds 3.2.2 from source with `fpc-stage0` on x86_64, x86, armv7, armhf and aarch64, runs the test suite and ships `fpc-doc`; ours only repackaged upstream's x86_64 binary build, minus every glibc tool |
-| `main/gcc` (`gcc-gnat`) | patch MR, plus a GCC report | 15.2.0-r9 | `docs/bugs/gnat-32bit-musl-time64-mismatch/` | The GNAT runtime on 32-bit musl calls the legacy 32-bit-time entry points with a 64-bit `timespec`: wrong clocks and endless timed waits. Patch for 6 runtime files; related to GCC PR ada/114065 |
-| GCC | bug report | 15.2.0 | `docs/bugs/armv7-gcc-stack-clash-miscompile/` | GCC 15 miscompiles the binder's `adainit` on armv7 (and armhf) with `-Os -fstack-clash-protection`; to be searched in GCC Bugzilla before filing |
 
 Alpine's community `libgpr` is gRPC's C library, unrelated to gprbuild's project
 library, which this overlay ships as `libadagpr` (and the newer GPR2 library as `libadagpr2`).
@@ -300,11 +297,10 @@ are off by default** until `langkit` works there (s390x: three unparsing tests o
 its testsuite fail; riscv64: `liblktlang` does not compile); name them to build
 them, e.g. `[ci only: s390x]` in the commit message.  Build fewer with
 `[ci only: aarch64,x86]`.  A stage that nears GitHub's 6 h job limit
-checkpoints between packages and `ci-resume.yml` reruns it.  On the targets that
-need the GNAT runtime fixes (x86, armv7, armhf, s390x, riscv64) the `testing/gcc`
-carrier is built first (stage `sg`, or restored from the `seed-gcc-<arch>`
-branch on s390x and riscv64, whose gcc build cannot finish in a GitHub job),
-until the `main/gcc` MR is merged.
+checkpoints between packages and `ci-resume.yml` reruns it.  The GNAT runtime
+fixes that the overlay once carried its own compiler for (32-bit time,
+`Ada.Execution_Time`, shared Unbounded strings) are in Alpine's `gcc` since
+16.2.0-r2.
 
 ### Adding a package
 

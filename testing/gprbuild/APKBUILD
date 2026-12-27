@@ -2,7 +2,7 @@
 # Maintainer: Ian Douglas Scott <ian@iandouglasscott.com>
 pkgname=gprbuild
 pkgver=26.0.0_git20260518
-pkgrel=0
+pkgrel=1
 _commit="2781289e9e2bdc31350962211b7ef792d7d31c6f"
 _xmlada_commit="9823ffb294187897a08b14bbce00743ff647cae1"
 _kb_commit="ba383a7fa2a1ce8d27d44b00b8052acc0d49493c"
@@ -10,11 +10,11 @@ pkgdesc="Builder for multi-language systems"
 url="https://github.com/AdaCore/gprbuild"
 arch="all"
 license="GPL-3.0-or-later"
-# On 32-bit targets gcc-gnat >= 15.2.0-r10 carries the fix for the musl time64
+# On 32-bit targets gcc-gnat >= 16.2.0-r2 has the fix for the musl time64
 # mismatch in the GNAT runtime (docs/bugs/gnat-32bit-musl-time64-mismatch/):
 # without it gprconfig hangs at exit on x86, armv7 and armhf.
 case "$CARCH" in
-x86|armv7|armhf) depends="gcc-gnat>=15.2.0-r10" ;;
+x86|armv7|armhf) depends="gcc-gnat>=16.2.0-r2" ;;
 *) depends="gcc-gnat" ;;
 esac
 makedepends="build-base which gawk"

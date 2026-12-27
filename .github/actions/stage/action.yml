@@ -18,10 +18,6 @@ inputs:
   pkgs:
     description: Space-separated aports to build, in dependency order
     required: true
-  seed:
-    description: Restore prebuilt gcc packages (tools/seed-restore.sh) before building
-    required: false
-    default: 'false'
 runs:
   using: composite
   steps:
@@ -59,9 +55,6 @@ runs:
     - if: steps.own.outcome != 'success' && inputs.prev == ''
       shell: bash
       run: rm -f .work/dirty
-    - if: inputs.seed == 'true'
-      shell: bash
-      run: tools/seed-restore.sh "${{ inputs.arch }}"
     # A package interrupted by an earlier job left its build tree packed in
     # .work/partial/: put it back (here, natively; build.sh may run under QEMU).
     - name: Unpack build trees saved by an earlier job
