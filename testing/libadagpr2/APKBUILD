@@ -3,10 +3,8 @@
 # (standalone, vendoring langkit_support + adasat), so langkit is not a build
 # dependency; gpr2 links only gnatcoll* + xmlada.
 pkgname=libadagpr2
-pkgver=26.0.0_git20260915
+pkgver=26.0.0
 pkgrel=0
-_commit="5763ca8090156812c5c3208ff24377cc7fd9b11f"
-_kb_commit="ba383a7fa2a1ce8d27d44b00b8052acc0d49493c"
 pkgdesc="GPR2: the new-generation GPR project-file parser library"
 url="https://github.com/AdaCore/gpr"
 arch="all"
@@ -15,16 +13,19 @@ depends="libgnat gnatcoll gnatcoll-gmp gnatcoll-iconv xmlada"
 makedepends="gcc-gnat gprbuild gnatcoll gnatcoll-static gnatcoll-gmp gnatcoll-gmp-static gnatcoll-iconv gnatcoll-iconv-static xmlada xmlada-static"
 # No upstream test suite.
 options="!check"
-source="gpr-$_commit.tar.gz::https://github.com/AdaCore/gpr/archive/$_commit.tar.gz
-	gprconfig_kb-$_kb_commit.tar.gz::https://github.com/AdaCore/gprconfig_kb/archive/$_kb_commit.tar.gz"
-builddir="$srcdir/gpr-$_commit"
+source="gpr-$pkgver.tar.gz::https://github.com/AdaCore/gpr/archive/refs/tags/v$pkgver.tar.gz
+	gprconfig_kb-$pkgver.tar.gz::https://github.com/AdaCore/gprconfig_kb/archive/refs/tags/v$pkgver.tar.gz
+	gnat16-limited-references.patch
+	gnat16-aliased-parameters.patch
+	"
+builddir="$srcdir/gpr-$pkgver"
 
 build() {
 	# Static library only (ENABLE_SHARED=no). build-libs compiles the embedded
 	# knowledge base from gprconfig_kb, then libgpr2 (the pre-generated parser
 	# in langkit/gen plus src/lib|build|private).
 	make setup prefix=/usr ENABLE_SHARED=no GPR2_BUILD=release PROCESSORS="${JOBS:-1}"
-	make build-libs GPR2KBDIR="$srcdir"/gprconfig_kb-$_kb_commit/db PROCESSORS="${JOBS:-1}"
+	make build-libs GPR2KBDIR="$srcdir"/gprconfig_kb-$pkgver/db PROCESSORS="${JOBS:-1}"
 }
 
 package() {
@@ -32,6 +33,8 @@ package() {
 }
 
 sha512sums="
-e5fee7997fdbffa28e7c4b164aaa15cc3306b47bc01223aca341d63189a442ea15b9cbd41b4729eaab19024b4218fb0a522b66f66a7ed0dcdcd1325edd02a160  gpr-5763ca8090156812c5c3208ff24377cc7fd9b11f.tar.gz
-ed5b663df7cea9ea50a0fc8033c4ce0262796c35bb5d5849e6d1cef306247eec157235c8d6335cfa441bf7ada43322ccfdb3fe33694906cd9264a39c83e157a5  gprconfig_kb-ba383a7fa2a1ce8d27d44b00b8052acc0d49493c.tar.gz
+ceb34ec18e7719f4fe533fcbaad5586fb6fd6e41e835821a64d41e5a09b8aa0f3e5a35a2ed027e3b1a2e5df7c2ceacfee507a48d0783a641f208c50b93c4f0bf  gpr-26.0.0.tar.gz
+8125c05da4374b14aee34d429715dac4a08e21cf9c9a2b06931d619ccbf315e3b2e64f06d1b6f3ef6b7403b8d08c53210bf3dd79f5762fa1b1a62a0ea725c814  gprconfig_kb-26.0.0.tar.gz
+e4183f8a3f6fa2cfc76610083b5369709ab83647f84b1ede538aa6f13a095a650fa0be6503d093edb08205e56a0bec32ab68b11b89c6a6e2c895a19176401a65  gnat16-limited-references.patch
+7117a499710aa8d250a4faef137687594670c2dfcb09a22fb0f980dd7ededaa8acb2c5d00547407cf57600628bd832d5e64f4753735877658541cc4d78f5153d  gnat16-aliased-parameters.patch
 "

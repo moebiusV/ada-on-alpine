@@ -1,0 +1,109 @@
+From 12c649aa4d4c4e334b8271ac619500532aaeb21f Mon Sep 17 00:00:00 2001
+From: Eric Botcazou <ebotcazou@adacore.com>
+Date: Wed, 10 Dec 2025 20:08:22 +0100
+Subject: [PATCH] Fix a few illegal Ada 2012 constructs now spotted by the
+ compiler
+
+They are illegal per RM 6.4.1(6.4): In a function call, the accessibility
+level of the actual object for each explicitly aliased parameter shall not
+be statically deeper than the accessibility level of the master of the call.
+
+The fix is to make more parameters explicitly aliased.
+
+Issue: eng/toolchain/gnat#1696
+---
+ src/build/gpr2-build-tree_db.adb    | 2 +-
+ src/build/gpr2-build-tree_db.ads    | 2 +-
+ src/private/gpr2-tree_internal.adb  | 2 +-
+ src/private/gpr2-tree_internal.ads  | 2 +-
+ tools/src/gprtools-command_line.adb | 8 ++++----
+ 5 files changed, 8 insertions(+), 8 deletions(-)
+
+diff --git a/src/build/gpr2-build-tree_db.adb b/src/build/gpr2-build-tree_db.adb
+index dca5fa4b7..944a2158b 100644
+--- a/src/build/gpr2-build-tree_db.adb
++++ b/src/build/gpr2-build-tree_db.adb
+@@ -96,7 +96,7 @@ package body GPR2.Build.Tree_Db is
+    ----------------------------
+ 
+    function Action_Id_To_Reference
+-     (Self : in out Object;
++     (Self : aliased in out Object;
+       Id   : Actions.Action_Id'Class) return Action_Reference_Type
+    is
+       Ref : constant Action_Maps.Reference_Type := Self.Actions.Reference (Id);
+diff --git a/src/build/gpr2-build-tree_db.ads b/src/build/gpr2-build-tree_db.ads
+index 3e9fe6dcb..9f487a4e2 100644
+--- a/src/build/gpr2-build-tree_db.ads
++++ b/src/build/gpr2-build-tree_db.ads
+@@ -209,7 +209,7 @@ package GPR2.Build.Tree_Db is
+        with Implicit_Dereference => Element;
+ 
+    function Action_Id_To_Reference
+-     (Self : in out Object;
++     (Self : aliased in out Object;
+       Id   : Actions.Action_Id'Class) return Action_Reference_Type
+      with Pre => Self.Is_Defined;
+ 
+diff --git a/src/private/gpr2-tree_internal.adb b/src/private/gpr2-tree_internal.adb
+index 2e0fe9b8d..ec98e5940 100644
+--- a/src/private/gpr2-tree_internal.adb
++++ b/src/private/gpr2-tree_internal.adb
+@@ -1916,7 +1916,7 @@ package body GPR2.Tree_Internal is
+    --------------
+ 
+    function Reporter
+-     (Self : in out Object) return GPR2.Reporter.Holders.Reference_Type
++     (Self : aliased in out Object) return GPR2.Reporter.Holders.Reference_Type
+    is
+    begin
+       return Self.Reporter_Holder.Reference;
+diff --git a/src/private/gpr2-tree_internal.ads b/src/private/gpr2-tree_internal.ads
+index 3b1744ad0..4ea37f8ec 100644
+--- a/src/private/gpr2-tree_internal.ads
++++ b/src/private/gpr2-tree_internal.ads
+@@ -264,7 +264,7 @@ private package GPR2.Tree_Internal is
+    --  such as loading or working with sources, to output the logs.
+ 
+    function Reporter
+-     (Self : in out Object) return Reporter.Holders.Reference_Type;
++     (Self : aliased in out Object) return Reporter.Holders.Reference_Type;
+    --  Returns the tree reporter reference
+ 
+    --  Context
+diff --git a/tools/src/gprtools-command_line.adb b/tools/src/gprtools-command_line.adb
+index f8cf2ab28..e8b8c1d15 100644
+--- a/tools/src/gprtools-command_line.adb
++++ b/tools/src/gprtools-command_line.adb
+@@ -49,11 +49,11 @@ package body GPRtools.Command_Line is
+       In_Switch_Attr : Boolean := True);
+ 
+    function Get_RO
+-     (Self  : Command_Line_Parser;
++     (Self  : aliased Command_Line_Parser;
+       Group : Argument_Group) return Group_Maps.Constant_Reference_Type;
+ 
+    function Get_RW
+-     (Self  : in out Command_Line_Parser;
++     (Self  : aliased in out Command_Line_Parser;
+       Group : Argument_Group) return Group_Maps.Reference_Type;
+ 
+    procedure Base_Argument_Action
+@@ -666,7 +666,7 @@ package body GPRtools.Command_Line is
+    ------------
+ 
+    function Get_RO
+-     (Self  : Command_Line_Parser;
++     (Self  : aliased Command_Line_Parser;
+       Group : Argument_Group) return Group_Maps.Constant_Reference_Type is
+    begin
+       return Self.Groups.Constant_Reference
+@@ -678,7 +678,7 @@ package body GPRtools.Command_Line is
+    ------------
+ 
+    function Get_RW
+-     (Self  : in out Command_Line_Parser;
++     (Self  : aliased in out Command_Line_Parser;
+       Group : Argument_Group) return Group_Maps.Reference_Type is
+    begin
+       return Self.Groups.Reference (GPR2.Name_Type (To_String (Group)));

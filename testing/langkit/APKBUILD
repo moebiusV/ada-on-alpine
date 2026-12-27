@@ -6,9 +6,8 @@
 # (relocatable) Liblktlang, so every Ada dependency below ships static AND
 # relocatable.
 pkgname=langkit
-pkgver=26.0.0_git20260915
-pkgrel=3
-_commit="537d30227cbc46f28de59a933ba4570e074cbf98"
+pkgver=26.0.0
+pkgrel=0
 pkgdesc="Language analysis and generation framework (Ada runtime, Liblktlang, lkt tools)"
 url="https://github.com/AdaCore/langkit"
 arch="all"
@@ -17,13 +16,13 @@ depends="libgnat gnatcoll"
 makedepends="gcc-gnat gprbuild py3-pip py3-langkit adasat adasat-static gnatcoll gnatcoll-static gnatcoll-gmp gnatcoll-gmp-static gnatcoll-iconv gnatcoll-iconv-static prettier-ada prettier-ada-static"
 subpackages="$pkgname-static"
 checkdepends="py3-e3-core py3-e3-testsuite"
-source="langkit-$_commit.tar.gz::https://github.com/AdaCore/langkit/archive/$_commit.tar.gz
+source="langkit-$pkgver.tar.gz::https://github.com/AdaCore/langkit/archive/refs/tags/v$pkgver.tar.gz
 	alignment.patch
 	vectors-alignment.patch
 	adasat-descriptor-size.patch
 	gdb-section-progbits.patch
+	gnat16-accessibility.patch
 	"
-builddir="$srcdir/langkit-$_commit"
 
 build() {
 	# langkit's emitter.py needs the AdaSAT sources at langkit/adasat/src (a
@@ -78,21 +77,13 @@ package() {
 	# libadalang ships the same-named manifest (both use langkit's mains.gpr),
 	# and apk — not gprinstall — owns uninstall in a packaged distribution.
 	rm -f "$pkgdir"/usr/share/gpr/manifests/mains
-	# The lkt_* mains link dynamically against the relocatable liblktlang.so,
-	# which `lkm install` writes as a versioned symlink chain (liblktlang.so ->
-	# liblktlang.so.25.0). abuild's scanelf/soname tracer won't follow symlinks
-	# (same gnatcoll issue -- it errors "liblktlang.so: path not found"), so
-	# dereference the lib*.so* symlinks into real files.
-	for _so in "$pkgdir"/usr/lib/lib*.so.[0-9]*; do
-		[ -L "$_so" ] || continue
-		_target=$(readlink -f "$_so")
-		rm -f "$_so"
-		mv "$_target" "$_so"
-		ln -s "/usr/lib/$(basename "$_so")" "$_target"
-	done
-	find "$pkgdir"/usr/lib -type l -name 'lib*.so' | while read -r _ln; do
-		_tgt=$(readlink -f "$_ln")
-		[ -f "$_tgt" ] && ln -sf "$_tgt" "$_ln" || true
+	# Move the libraries themselves into usr/lib: abuild's soname tracer
+	# skips symlinks and does not look in subdirectories.  gprinstall's links
+	# point into $pkgdir, so make them relative.
+	for _so in "$pkgdir"/usr/lib/*.relocatable/*.so*; do
+		[ -f "$_so" ] && [ ! -L "$_so" ] || continue
+		mv -f "$_so" "$pkgdir"/usr/lib/
+		ln -s "../${_so##*/}" "$_so"
 	done
 	# The generated LKT ctypes bindings (lkt/build/python) are what `lkm` uses
 	# to parse .lkt specs when building libadalang/gpr downstream. Install them
@@ -101,9 +92,10 @@ package() {
 }
 
 sha512sums="
-fe48c813ff321b2c4650db6762e14ac435295206406becd01cd7aa7804e9d20550e60a504787ad977e3893678668aa1e08f25cefb40ca6cd556b9f2fc4d09921  langkit-537d30227cbc46f28de59a933ba4570e074cbf98.tar.gz
+e96aaf4c9b351166ee544f0e7ded0999e171f660e7b12b664e23913d6e7805ca5792890ffd228ab7a819c5939080f4e6ef2f3e2b75bd8ca722d703f45203388f  langkit-26.0.0.tar.gz
 d9728636cebacc65ce2e1bcb8f62666419a805bd069cb7aff563a7fda9ca8e675ec754e549d263b519fbb1878e4bc3143eb5037528cac5b08ef8e8845fd8f67a  alignment.patch
 37894d1accea10173a78bf4538c2cad4505cb8031d456ea63ea060eaaa9a8c9d4f7bc734076f2d07b5e2671d59f59437bd29f348a1bf284ea9f7e1fe86c356f5  vectors-alignment.patch
 4cb8dd25ad209810a622f86c3a80439faad4927d353e889aae864ccd8cbfc20f429b1f576fe50cedeb6bdc74aef62a9f2aae1f4cba10867e96523a60c666e17a  adasat-descriptor-size.patch
 00703e64403bfb6f5e4f9fd00ae53d809a5f3f77db4a02a638112de72b1094bb3f9f6083a6114dcc930c359df350e55047d65ee5dbcefebf2e183989f225ba03  gdb-section-progbits.patch
+5a2fdd04ea6f07f224e6624fde26d85f4bcf601c4b85196e5fb60bf2df79a1fcedbf1ee14dc07bbfaf181d63032b2e4375f16366bdcafff77f32d235f3f076f3  gnat16-accessibility.patch
 "
