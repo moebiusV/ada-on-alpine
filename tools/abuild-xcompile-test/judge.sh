@@ -28,6 +28,10 @@ for r in $rungs; do
 		{ grep -v -e '^BUILD' -e '^HOST' today.$r.$h; grep '^BUILD' today.$r.$b
 		  if [ $b = $h ]; then grep '^HOST' today.$r.$b; else grep '^BUILD' today.$r.$b | sed 's/^BUILD/HOST/'; fi; } >want
 		kind=cross; [ $b != $h ] || kind=native
+		# cross builds also name the target in DFLAGS, unless it came from the environment
+		d=$(sed -n 's/^DFLAGS *//p' want)
+		case $kind.$r in cross.env*) ;; cross.*) t=$(sh -c ". /w/new.sh; arch_to_triplet $h"); d="$d -mtriple=$t -gcc=$t-cc" ;; esac
+		sed -i "s|^DFLAGS.*|DFLAGS $(printf '%s\n' $d | sort | tr '\n' ' ')|" want
 		while read -r v val; do
 			w=$(sed -n "s/^$v *//p" want); [ "$w" = "${val}" ] || [ "$w" = "$val " ] || [ "$(echo $w)" = "$(echo $val)" ] || echo "$kind $r $v $b $h today=[$(echo $w)] new=[$(echo $val)]"
 		done <new >>/w/diffs

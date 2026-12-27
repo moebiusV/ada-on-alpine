@@ -25,19 +25,19 @@ index 5d89f97..af3de9b 100755
 +	all="aarch64 armhf armv7 loongarch64 ppc64le riscv64 s390x x86 x86_64"
 +	for h in $all; do t=$(sh -c ". $ABUILD_SHAREDIR/functions.sh; arch_to_triplet $h")
 +	for b in $all; do for i in none default sys user .abuild env; do
-+		echo "export CC=cc $(printf '%s=def ' $v)" >default; : >sys; : >user; : >.abuild; e= a= r= u= s= c=cc y=X by= ba= br=
++		echo "export CC=cc $(printf '%s=def ' $v)" >default; : >sys; : >user; : >.abuild; e= a= r= u= s= c=cc y=X by= ba= br= d= rs=
 +		case $h in x86_64) a="-fno-plt " ;; esac
 +		case $h in aarch64|loongarch64|x86*|ppc64le) r="-Wl,-z,pack-relative-relocs " u="-Clink-arg=$r" ;; esac
 +		case $b in x86_64) ba="-fno-plt " ;; esac
 +		case $b in aarch64|loongarch64|x86*|ppc64le) br="-Wl,-z,pack-relative-relocs " ;; esac
-+		[ $b = $h ] || s="--sysroot=/sr " c=$t-cc
-+		case $i in none) y=def ;; sys|user|.abuild) a= r= u=; echo $(printf '%s=X ' $v) >>$i ;; env) e="$(printf '%s=X ' $v)$(printf 'BUILD%s=B ' $f)" a= r=; by=B; tee sys user .abuild <default >/dev/null ;; *) echo $(printf '%s=X ' $v) >>$i ;; esac
++		[ $b = $h ] || s="--sysroot=/sr " c=$t-cc d="-mtriple=$t -gcc=$t-cc " rs="--sysroot=/sr/usr "
++		case $i in none) y=def ;; sys|user|.abuild) a= r= u=; echo $(printf '%s=X ' $v) >>$i ;; env) e="$(printf '%s=X ' $v)$(printf 'BUILD%s=B ' $f)" a= r=; by=B d=; tee sys user .abuild <default >/dev/null ;; *) echo $(printf '%s=X ' $v) >>$i ;; esac
 +		case $i in env|sys|user|.abuild) ba= br= ;; esac
 +		B=${by:-$y}
 +		host="HOSTCPPFLAGS\nHOSTCFLAGS\nHOSTCXXFLAGS\nHOSTLDFLAGS"
 +		[ $b = $h ] || host="HOSTCPPFLAGS $B\nHOSTCFLAGS $ba$B\nHOSTCXXFLAGS $ba$B\nHOSTLDFLAGS $br$B"
 +		echo "CBUILD=$b CHOST=$h $y in $i"
-+		atf_check -o inline:"CC $c\nCPPFLAGS ${s}$y\nCFLAGS $a${s}$y\nCXXFLAGS $a${s}$y\nLDFLAGS $r${s}$y\nRUSTFLAGS ${u}$y\nGOFLAGS $y\nDFLAGS $y\nBUILDCPPFLAGS $B\nBUILDCFLAGS $ba$B\nBUILDCXXFLAGS $ba$B\nBUILDLDFLAGS $br$B\n$host\n" \
++		atf_check -o inline:"CC $c\nCPPFLAGS ${s}$y\nCFLAGS $a${s}$y\nCXXFLAGS $a${s}$y\nLDFLAGS $r${s}$y\nRUSTFLAGS ${rs}${u}$y\nGOFLAGS $y\nDFLAGS $d$y\nBUILDCPPFLAGS $B\nBUILDCFLAGS $ba$B\nBUILDCXXFLAGS $ba$B\nBUILDLDFLAGS $br$B\n$host\n" \
 +			env $e PATH="$PWD:$PATH" APORTSDIR="$PWD" CBUILD=$b CHOST=$h CBUILDROOT=/sr \
 +			ABUILD_DEFCONF="$PWD"/default ABUILD_CONF="$PWD"/sys ABUILD_USERCONF="$PWD"/user abuild build
 +	done; done; done
