@@ -1,0 +1,156 @@
+From 337a4f54277d0bd4cc4a63e1805c0bff1b788d0d Mon Sep 17 00:00:00 2001
+From: David Walther <david@clearbrookdistillery.com>
+Date: Mon, 28 Dec 2026 01:20:29 -0700
+Subject: [PATCH] Cap the payload at imsg.c's default limit
+
+Frame and Received default their Length discriminant, so GNAT may reserve
+the largest value when returning them.  With Natural that overflows on a
+32-bit target: "SS_Allocate: object too large".  Bound Length to
+MAX_IMSGSIZE less the header, which Decode already enforces, and reject a
+larger Set_Max_Size.
+---
+ README.md            |  4 ++++
+ imsg.adb             |  5 +++--
+ imsg.ads             | 16 ++++++++++------
+ tests/imsg_check.adb | 32 ++++++++++++++++++++++++++++++++
+ 4 files changed, 49 insertions(+), 8 deletions(-)
+
+diff --git a/README.md b/README.md
+index 16faf45..11a5816 100644
+--- a/README.md
++++ b/README.md
+@@ -158,6 +158,10 @@ descriptor attached with `sendmsg`/`recvmsg`, exactly as OpenBSD's imsg does.
+   `Compose_Buffer`/`Close`, `Compose_V`, `Flush`, `Read`, `Get`, `Forward`,
+   `Queue_Length`.
+ 
++A payload is at most `Imsg.Max_Payload` (16,368) bytes, so that a frame fits
++imsg.c's default `MAX_IMSGSIZE`; `Set_Max_Size` above that raises
++`Constraint_Error`.
++
+ Malformed frames raise `Constraint_Error`; a clean end-of-stream or socket
+ failure raises `Imsg.Transport_Error`.
+ 
+diff --git a/imsg.adb b/imsg.adb
+index 702dcda..705ff35 100644
+--- a/imsg.adb
++++ b/imsg.adb
+@@ -919,11 +919,12 @@ package body Imsg is
+    end Allow_Fd_Pass;
+ 
+    procedure Set_Max_Size (C : in out Connection; Max : Natural) is
+-      Total : constant Natural := Max + Header_Size;
++      Total : Natural;
+    begin
+-      if (U32 (Total) and IMSG_FD_Mark) /= 0 then
++      if Max > Max_Payload then
+          raise Constraint_Error with "max size too large";
+       end if;
++      Total := Max + Header_Size;
+       C.Max_Size := Total;
+    end Set_Max_Size;
+ 
+diff --git a/imsg.ads b/imsg.ads
+index 7e0fb20..d917dc1 100644
+--- a/imsg.ads
++++ b/imsg.ads
+@@ -36,6 +36,14 @@ package Imsg is
+    Max_Msg_Size : constant := 16_384;             --  MAX_IMSGSIZE in imsg.h
+    IMSG_FD_Mark : constant U32 := 16#8000_0000#;  --  fd-attached flag in len
+ 
++   --  The most payload a message can carry, and so the most Set_Max_Size
++   --  takes: imsg.c's default limit, which Decode enforces.  Frame and
++   --  Received have a default discriminant, for which GNAT may reserve the
++   --  largest value: with an unbounded length that overflows on a 32-bit
++   --  target and raises Storage_Error.
++   Max_Payload : constant := Max_Msg_Size - Header_Size;
++   subtype Payload_Length is Natural range 0 .. Max_Payload;
++
+    type Payload is array (Positive range <>) of Ada.Streams.Stream_Element;
+ 
+    --  Wire and Payload are one byte-array type; Wire denotes the encoded
+@@ -48,14 +56,12 @@ package Imsg is
+ 
+    --  A frame's payload is variable length; the discriminant carries the
+    --  number of payload bytes (the on-wire length is Header_Size + Length).
+-   pragma Warnings (Off, "Storage_Error");
+-   type Frame (Length : Natural := 0) is record
++   type Frame (Length : Payload_Length := 0) is record
+       Kind : Message_Type;
+       Peer : Peer_Id;
+       Pid  : Pid_Type;
+       Data : Payload (1 .. Length);
+    end record;
+-   pragma Warnings (On, "Storage_Error");
+ 
+    --  Encode a frame to its wire form.
+    function Encode (F : Frame) return Wire;
+@@ -74,15 +80,13 @@ package Imsg is
+    --  A received message: the frame decoded into its fields -- Kind, Peer,
+    --  Pid and the payload -- plus the descriptor it carried (-1 when none),
+    --  mirroring OpenBSD's struct imsg.  No separate Decode call is needed.
+-   pragma Warnings (Off, "Storage_Error");
+-   type Received (Length : Natural := 0) is record
++   type Received (Length : Payload_Length := 0) is record
+       Fd   : Integer := -1;
+       Kind : Message_Type;
+       Peer : Peer_Id;
+       Pid  : Pid_Type;
+       Data : Payload (1 .. Length);
+    end record;
+-   pragma Warnings (On, "Storage_Error");
+ 
+    --  Send one frame.  When Fd /= -1 the descriptor is attached via
+    --  SCM_RIGHTS and the IMSG_FD_Mark bit is set in the header -- the
+diff --git a/tests/imsg_check.adb b/tests/imsg_check.adb
+index 64e99c4..0cecbd3 100644
+--- a/tests/imsg_check.adb
++++ b/tests/imsg_check.adb
+@@ -599,6 +599,33 @@ procedure Imsg_Check is
+       GNAT.Sockets.Close_Socket (B);
+    end Check_Connection;
+ 
++   procedure Check_Limit is
++      C : Imsg.Connection;
++
++      procedure Check_Set (Name : String; Max : Natural; Allowed : Boolean) is
++         Raised : Boolean := False;
++      begin
++         begin
++            Imsg.Set_Max_Size (C, Max);
++         exception
++            when Constraint_Error =>
++               Raised := True;
++         end;
++         Checks := Checks + 1;
++         if Raised /= Allowed then
++            Ada.Text_IO.Put_Line ("ok: " & Name);
++         else
++            Failures := Failures + 1;
++            Ada.Text_IO.Put_Line ("FAIL: " & Name);
++         end if;
++      end Check_Set;
++   begin
++      Check_Set ("max size at the payload limit", Imsg.Max_Payload, True);
++      Check_Set ("max size over the payload limit", Imsg.Max_Payload + 1,
++                 False);
++      Check_Set ("max size Natural'Last", Natural'Last, False);
++   end Check_Limit;
++
+ begin
+    Check_Roundtrip
+      ("empty payload",
+@@ -625,6 +652,11 @@ begin
+          [1, 2, 3, 4, 0, 0, 0, 18, 0, 0, 0, 0, 0, 0, 0, 0, 16#AA#, 16#BB#]);
+    end if;
+ 
++   Check_Roundtrip
++     ("largest payload",
++      Mk (1, 0, 0, [1 .. Imsg.Max_Payload => 16#5A#]));
++   Check_Limit;
++
+    Check_Raises ("short header", [1, 2, 3]);
+    Check_Raises
+      ("oversized length",
+-- 
+2.47.3
+

@@ -1,7 +1,7 @@
 # Maintainer: David Walther <tederific@gmail.com>
 pkgname=imsg-ada
 pkgver=0.4.1_git20261019
-pkgrel=0
+pkgrel=1
 _commit="c5669d0625f756a2fd7e64ba379b39dad6da65f2"
 pkgdesc="OpenBSD imsg message-passing protocol (portable imsg.c wire format) in Ada"
 url="https://github.com/moebiusV/imsg-ada"
@@ -14,6 +14,7 @@ depends="libgnat"
 makedepends="gcc-gnat gprbuild build-base"
 source="$pkgname-$_commit.tar.gz::https://github.com/moebiusV/$pkgname/archive/$_commit.tar.gz
 	cmsg-sizes.patch
+	payload-limit.patch
 	"
 builddir="$srcdir/$pkgname-$_commit"
 subpackages="$pkgname-static"
@@ -51,4 +52,5 @@ package() {
 sha512sums="
 f93c7730f70dceb31f99777aa9fd9a745d3ad95cb78e93aed4131b56ba8b4daf7fd759e562256c94382246ef7fffb23f54b1708378dbad9cc9ce18f30fb24205  imsg-ada-c5669d0625f756a2fd7e64ba379b39dad6da65f2.tar.gz
 54d75f9ad483e010c8f992160b8276919e4ccbd0c251fc43f6adfba6d56822e4e8eada5220a506916751655a6513ecfae23fa3cd9dcc4402e9c6fe0ea71bb18c  cmsg-sizes.patch
+617eb5e6e955bd35d982f59ad212d18857b7ecb9f2218283dbbc0c467550fd8f41e975b4290dcad6488432d95e673e7bbf67f213610220b929cf505f2a982cbe  payload-limit.patch
 "
