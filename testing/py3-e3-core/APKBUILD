@@ -1,7 +1,7 @@
 # Maintainer: David Walther <tederific@gmail.com>
 pkgname=py3-e3-core
 pkgver=22.10.0
-pkgrel=0
+pkgrel=1
 pkgdesc="E3 core: tools and library for building and testing software"
 url="https://github.com/AdaCore/e3-core"
 arch="all"
@@ -12,6 +12,7 @@ checkdepends="bash py3-pytest py3-mock py3-requests-mock py3-pytest-socket py3-p
 subpackages="$pkgname-pyc"
 source="e3-core-$pkgver.tar.gz::https://github.com/AdaCore/e3-core/archive/refs/tags/v$pkgver.tar.gz
 	linux-platforms.patch
+	tests-slow-emulation.patch
 	"
 builddir="$srcdir/e3-core-$pkgver"
 
@@ -56,4 +57,5 @@ package() {
 sha512sums="
 6c4e7119cab4de99eeefaf6e703c46b7773db82ae32982485393edfcdd9ee4643d370c5382ef21bfebb1c9da202694151a68a6890b7b1eea3a269c1934b62481  e3-core-22.10.0.tar.gz
 aa234fc105de2d138c77e9f8969f680a130353ec0eac572b7d20fde077bd594defae61f3035583710af781a70ab0fd550a468eb9c2b0608fc5844399cc60a2ff  linux-platforms.patch
+0f4aa731085652837105d53220f84a449a749bc28184bf9bcb6806ca079004209f31e1dda65a3c614e830ae9daea09cc3cc7a1ab4c148d4e2b11232acb58f7ce  tests-slow-emulation.patch
 "
