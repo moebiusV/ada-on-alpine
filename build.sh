@@ -88,6 +88,21 @@ install_makedepends() {
     fi
 }
 
+# Create an aport's pkgusers and pkggroups as root, so that "abuild mkusers"
+# finds them: its setuid helpers cannot gain root where the emulator was
+# registered without the credentials flag.
+create_accounts() {
+    (cd "/repo/testing/$1" && sh -c '
+        . ./APKBUILD >/dev/null 2>&1
+        for g in $pkggroups; do
+            getent group "$g" >/dev/null || addgroup -S "$g" || exit 1
+        done
+        for u in $pkgusers; do
+            getent passwd "$u" >/dev/null && continue
+            if getent group "$u" >/dev/null; then adduser -S -D -H -G "$u" "$u"; else adduser -S -D -H "$u"; fi || exit 1
+        done')
+}
+
 # After a failed build, show what e3-testsuite recorded for the tests that
 # failed (out/new/<test>.yaml + .log under the kept src/): CI keeps only the
 # tail of the log, so end with the failing names and the first outputs.
@@ -155,6 +170,7 @@ _abuild_step() {
 run_abuild() {
     _p=$1 _h=$2 _dir=/repo/testing/$1 _part=/repo/.work/partial
     install_makedepends "$_p"
+    create_accounts "$_p"
     mkdir -p "$_part" "$_dir"
     chown -R build:build "$_dir"
     _done="" _pre=""
