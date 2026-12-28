@@ -1,12 +1,35 @@
 Allow the timing tests to run under emulation
 
 Importing e3 takes about 10 s under qemu-arm, longer than the time limits of
-five tests, which then fail before the child process has done anything.  Raise
+several tests, which then fail before the child process has done anything.  Raise
 the limits; what the tests assert is unchanged.
 
 diff -ru a/tests/tests_e3/main/main_test.py b/tests/tests_e3/main/main_test.py
 --- a/tests/tests_e3/main/main_test.py	2026-12-28 04:36:30.991827833 -0700
-+++ b/tests/tests_e3/main/main_test.py	2026-12-28 04:36:31.003827968 -0700
++++ b/tests/tests_e3/main/main_test.py	2026-12-28 07:03:45.432743332 -0700
+@@ -119,7 +119,7 @@
+                 )
+             )
+         )
+-    p = e3.os.process.Run([sys.executable, "mymain.py", "--nocolor"], timeout=10)
++    p = e3.os.process.Run([sys.executable, "mymain.py", "--nocolor"], timeout=60)
+     assert "x86_64-windows64" in p.out
+ 
+ 
+@@ -139,11 +139,11 @@
+                 )
+             )
+         )
+-    p = e3.os.process.Run([sys.executable, "mymain.py", "--nocolor"], timeout=10)
++    p = e3.os.process.Run([sys.executable, "mymain.py", "--nocolor"], timeout=60)
+     assert "ppc-linux" in p.out
+ 
+     p = e3.os.process.Run(
+-        [sys.executable, "mymain.py", "--nocolor", "--build=x86_64-linux"], timeout=10
++        [sys.executable, "mymain.py", "--nocolor", "--build=x86_64-linux"], timeout=60
+     )
+     assert "x86_64-linux" in p.out
+ 
 @@ -164,9 +164,9 @@
                      "m = Main()",
                      "m.parse_args()",
