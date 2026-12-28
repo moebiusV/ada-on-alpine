@@ -1,7 +1,7 @@
 # Maintainer: David Walther <tederific@gmail.com>
 pkgname=soja
 pkgver=0.1.0_git20261114
-pkgrel=0
+pkgrel=1
 _commit="2eb64a732036dfb18cdaad817943ea350f8ef377"
 pkgdesc="soju IRC bouncer, translated to Ada: a drop-in replacement (soja, sojadb, sojactl)"
 url="https://github.com/moebiusV/soja"
@@ -14,7 +14,9 @@ depends=""
 makedepends="gcc-gnat gprbuild build-base aws aws-static gnatcoll-db gnatcoll-db-static
 	bracke-cryptolib bracke-cryptolib-static sqlite-dev sqlite-static
 	openssl-dev openssl-libs-static zlib-dev zlib-static"
-source="$pkgname-$_commit.tar.gz::https://github.com/moebiusV/$pkgname/archive/$_commit.tar.gz"
+source="$pkgname-$_commit.tar.gz::https://github.com/moebiusV/$pkgname/archive/$_commit.tar.gz
+	atomic-32bit.patch
+	"
 builddir="$srcdir/$pkgname-$_commit"
 subpackages="$pkgname-doc"
 
@@ -47,4 +49,6 @@ package() {
 	install -Dm644 docs/PARITY.md "$pkgdir"/usr/share/doc/$pkgname/PARITY.md
 }
 
-sha512sums="1dcb01b6877f77a97c2a50ffed82171a8ce0a5c87d025c28d410694d7610f829de634da852ff9bd67430fafcb87ee7e8f6fa19f1302bc1e93ac1a634c6b152d4  $pkgname-$_commit.tar.gz"
+sha512sums="1dcb01b6877f77a97c2a50ffed82171a8ce0a5c87d025c28d410694d7610f829de634da852ff9bd67430fafcb87ee7e8f6fa19f1302bc1e93ac1a634c6b152d4  $pkgname-$_commit.tar.gz
+0d34671035beebdb4e3b90b44909f55e8f156819c20558c6740793e6d4afebd452a6b0e70d3acec1b967757272af45d377565885e18ed30d75d57088e8d5b9d9  atomic-32bit.patch
+"
