@@ -25,7 +25,10 @@ runs:
       run: |
         set -eu
         sudo apt-get update -qq
-        sudo apt-get install -y -qq qemu-user-static binfmt-support
+        # From Ubuntu 26.04 qemu-user-static is a virtual package with two
+        # providers, which apt refuses to choose between.
+        sudo apt-get install -y -qq qemu-user-static binfmt-support \
+          || sudo apt-get install -y -qq qemu-user-binfmt binfmt-support
         base=https://dl-cdn.alpinelinux.org/alpine/edge/releases/loongarch64
         file=$(curl -sf $base/latest-releases.yaml | awk '/file: alpine-minirootfs/ {print $2; exit}')
         test -n "$file"
