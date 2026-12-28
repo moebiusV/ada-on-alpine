@@ -5,12 +5,14 @@
 # /usr/include/libfswatch/c/ and libfswatch.a under /usr/lib/.
 pkgname=fswatch
 pkgver=1.22.0
-pkgrel=0
+pkgrel=1
 pkgdesc="Cross-platform file change monitor (libfswatch library + CLI)"
 url="https://github.com/emcrisostomo/fswatch"
 arch="all"
 license="GPL-3.0-or-later"
 makedepends="build-base gettext"
+# -dev carries the headers and libfswatch.a, under the name Alpine's fswatch uses
+subpackages="$pkgname-dev"
 # Upstream fanotify tests are flaky in containers (see Alpine testing/fswatch).
 options="!check"
 source="fswatch-$pkgver.tar.gz::https://github.com/emcrisostomo/fswatch/releases/download/$pkgver/fswatch-$pkgver.tar.gz"
