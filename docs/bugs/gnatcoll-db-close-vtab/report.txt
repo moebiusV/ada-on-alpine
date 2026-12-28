@@ -4,7 +4,8 @@ Title
 table crashes: Close finalizes statements the virtual table owns
 (SIGSEGV, double sqlite3_finalize)
 
-Status: not yet reported upstream (AdaCore/gnatcoll-db).
+Status: not yet reported upstream (AdaCore/gnatcoll-db).  Searched its issues and
+PRs on 2026-12-27: no report of this; master still passes True.
 Patch: close-virtual-table-statements.patch.  Reproducer: repro.adb.
 
 
