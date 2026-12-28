@@ -34,7 +34,8 @@ subpackages="
 	"
 options="suid"
 pkggroups="abuild"
-source="https://gitlab.alpinelinux.org/alpine/abuild/-/archive/$pkgver/abuild-$pkgver.tar.gz
+# Alpine's distfiles mirror: gitlab.alpinelinux.org answers CI runners with 418
+source="https://distfiles.alpinelinux.org/distfiles/edge/abuild-$pkgver.tar.gz
 	0001-functions.sh-read-default-CARCH.conf-for-the-target-.patch
 	"
 
