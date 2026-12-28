@@ -28,11 +28,13 @@ for r in $rungs; do
 		{ grep -v -e '^BUILD' -e '^HOST' today.$r.$h; grep '^BUILD' today.$r.$b
 		  if [ $b = $h ]; then grep '^HOST' today.$r.$b; else grep '^BUILD' today.$r.$b | sed 's/^BUILD/HOST/'; fi; } >want
 		kind=cross; [ $b != $h ] || kind=native
-		# cross builds also name the target in DFLAGS, unless it came from the environment
-		d=$(sed -n 's/^DFLAGS *//p' want)
-		case $kind.$r in cross.env*) ;; cross.*) t=$(sh -c ". /w/new.sh; arch_to_triplet $h"); d="$d -mtriple=$t -gcc=$t-cc" ;; esac
-		sed -i "s|^DFLAGS.*|DFLAGS $(printf '%s\n' $d | sort | tr '\n' ' ')|" want
+		# today's script may leave a stray space; the new one must not
+		sed -i 's/ *<space>$//' want
+		# cross builds always name the sysroot in RUSTFLAGS, which dump.sh drops
+		[ $kind = native ] || sed -i 's/^RUSTFLAGS <unset>$/RUSTFLAGS /' want
+		sed -n "s/^\([A-Z]*\) .*<space>\$/space $kind $r \1 $b $h/p" new >>/w/diffs
 		while read -r v val; do
+			val=${val% <space>}; [ "$val" != "<space>" ] || val=
 			w=$(sed -n "s/^$v *//p" want); [ "$w" = "${val}" ] || [ "$w" = "$val " ] || [ "$(echo $w)" = "$(echo $val)" ] || echo "$kind $r $v $b $h today=[$(echo $w)] new=[$(echo $val)]"
 		done <new >>/w/diffs
 		echo >>/w/count

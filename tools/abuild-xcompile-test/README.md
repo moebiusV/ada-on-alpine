@@ -13,4 +13,6 @@ Needs docker and an abuild checkout.  It runs:
 - `judge.sh`: every flag variable compared with BASE plus the flags
   main/abuild appends to default.conf today.  Native builds must not change;
   a cross build must get the target's native flags and the build machine's
-  native BUILD*/HOST* flags, plus `-mtriple`, `-gcc` and `-conf` in `DFLAGS`.
+  native BUILD*/HOST* flags.  No value may gain a leading or trailing space,
+  and `RUSTFLAGS` stays unset when nothing set it.  The container has no LDC
+  or GDC, so a cross build must leave `DC` unset and `DFLAGS` alone.
