@@ -14,7 +14,7 @@ makedepends="gcc-gnat gprbuild xmlada xmlada-static"
 subpackages="$pkgname-static"
 # No upstream test suite.
 options="!check"
-# The same patches as main gprbuild carries for this library.
+# The same patches as testing/gprbuild carries for this library.
 source="gprbuild-$pkgver.tar.gz::https://github.com/AdaCore/gprbuild/archive/refs/tags/v$pkgver.tar.gz
 	0002-fix-generic-formal-parameter-use.patch
 	0003-add-unused-Disable_Linking-attribute.patch
