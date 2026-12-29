@@ -1,3 +1,9 @@
+> Note: This file records the original 2026-12-19 `default-$CARCH.conf` draft
+> carried by `testing/abuild/`. Active `!594` has since expanded into a single
+> commit covering C, C++, Go, Rust, and D (`functions.sh, abuild: fix
+> cross-compilation flags and targets`), setting per-arch flags directly in
+> `functions.sh.in` without `default-$CARCH.conf`.
+
 Title: functions.sh: read default-$CARCH.conf for the target arch
 
 A cross build gets the default flags of the build machine, not of the

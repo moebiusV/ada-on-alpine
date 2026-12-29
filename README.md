@@ -33,8 +33,8 @@ builds and is tested as a whole.
 
 | Target | Kind | Alpine today | Ours | Content |
 | --- | --- | --- | --- | --- |
-| `gprbuild` | MR | testing 25.0.0 | 26.0.0 | Version bump; `alpine.xml` so gprbuild links on musl triples other than x86_64; requires `gcc-gnat` >= 16.2.0-r2 on 32-bit targets, for the GNAT time64 fix that Alpine now ships |
-| `abuild` | MR (!594) | main 3.19.0_rc2-r0 | 3.19.0_rc2-r1 | Carries only `docs/mr/abuild/` (`!594`, target `default-$CARCH.conf`); the ARM stack-clash patch is dropped (fixed by `!114442` and GCC 16.2.0). Built last; the Ada toolchain no longer depends on it |
+| `gprbuild` | merged (!114655) | testing 26.0.0 | 26.0.0 | `!114444` (maintainership) and `!114655` (26.0.0 upgrade) merged; kept in overlay until edge publishes 26.0.0 on all 9 arches (`ppc64le`, `riscv64`, `loongarch64` pending) |
+| `abuild` | MR (!594) | main 3.19.0_rc2-r0 | 3.19.0_rc2-r1 | Active `!594` updated locally to a single commit setting per-arch flags from `CARCH`/`CBUILD_ARCH` and cross targets for C, C++, Go, Rust, and D (pending full verification before push); overlay carrier stays until `!594` lands in edge. The ARM stack-clash patch is dropped (fixed by `!114442` and GCC 16.2.0). Built last; the Ada toolchain no longer depends on it |
 | `afl++` | MR | community 4.40c | 5.03c | Version bump; GCC-only build that drops upstream's broken `clang22-rtlib` dependency |
 | `odin` | retired | testing 0.2026.07 | — | Dropped from the overlay: Alpine already ships it, and our rewrite lacked its vendor-library build. At most a version-bump MR against Alpine's own aport (ours was 2026.09) |
 | `vlang` | retired | testing 0.4.11 | — | Dropped from the overlay: Alpine already ships it, and our rewrite lacked `thirdparty/` and the built tools. At most a version-bump MR against Alpine's own aport (ours was 0.5.2) |
@@ -72,7 +72,7 @@ tooling and the language server. This is the set proposed for Alpine.
 
 | Package | Status |
 | --- | --- |
-| `gprbuild` | Built: upgrade of the existing aport (maintainer Ian Douglas Scott) to 26.0.0 |
+| `gprbuild` | Built: upgrade of the existing aport to 26.0.0 (merged as `!114655`; Ian Douglas Scott kept as contributor) |
 | `xmlada` | Built: XML/Ada (static + shared) |
 | `aunit` | Built: Ada unit testing framework (static + shared) |
 | `gnatcoll` | Built: GNAT Components Collection core (static + shared) |
