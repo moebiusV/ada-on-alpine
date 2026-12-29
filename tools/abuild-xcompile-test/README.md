@@ -16,3 +16,5 @@ Needs docker and an abuild checkout.  It runs:
   native BUILD*/HOST* flags.  No value may gain a leading or trailing space,
   and `RUSTFLAGS` stays unset when nothing set it.  The container has no LDC
   or GDC, so a cross build must leave `DC` unset and `DFLAGS` alone.
+- `hare-d.sh`: `HAREFLAGS`, `DC` and `DFLAGS` for all 81 pairs, without and
+  with a D runtime for ldc in the sysroot.

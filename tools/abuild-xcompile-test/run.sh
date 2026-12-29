@@ -12,7 +12,7 @@ mkdir "$w/tmp"
 cp -a "$tree" "$w/src"
 git -C "$tree" show "$base:functions.sh.in" >"$w/old.sh"
 cp "$tree/functions.sh.in" "$w/new.sh"
-cp "$here/judge.sh" "$here/dump.sh" "$here/compiler-flags-test.patch" "$w/"
+cp "$here/judge.sh" "$here/dump.sh" "$here/compiler-flags-test.patch" "$here/hare-d.sh" "$w/"
 cat >"$w/go.sh" <<'END'
 apk add -q git build-base openssl openssl-dev zlib-dev pkgconf scdoc kyua atf fakeroot libcap-getcap libcap-setcap musl-utils lzip patch tar
 adduser -D build
@@ -22,6 +22,7 @@ cd /w/src; export TMPDIR=/w/tmp; make -s clean; make -s; make check
 git -c safe.directory=/w/src apply /w/compiler-flags-test.patch
 make -s tests/Kyuafile Kyuafile; kyua test tests/abuild_test:abuild_compiler_flags'
 rc=$?
+sh /w/hare-d.sh /w/src/functions.sh || rc=1
 chown -R "$OWNER" /w
 exit $rc
 END
