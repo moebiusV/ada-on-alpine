@@ -1,7 +1,7 @@
 # Maintainer: David Walther <tederific@gmail.com>
 pkgname=gnatcoll-db
 pkgver=26.0.0
-pkgrel=0
+pkgrel=1
 pkgdesc="GNAT Components Collection database components (SQL, SQLite)"
 url="https://github.com/AdaCore/gnatcoll-db"
 arch="all"
@@ -13,6 +13,7 @@ subpackages="$pkgname-static"
 options="!check"
 source="gnatcoll-db-$pkgver.tar.gz::https://github.com/AdaCore/gnatcoll-db/archive/refs/tags/v$pkgver.tar.gz
 	close-virtual-table-statements.patch
+	bind-int64.patch
 "
 
 # GNATCOLL_SQLITE=external links gnatcoll_sqlite against the system libsqlite3
@@ -65,4 +66,5 @@ package() {
 sha512sums="
 80618b6abd7bbadaf4dbfa2d733d32bbc11a93ef125e500574b002c5b5ca3a2491320cf4ef497a9b0e3bdd8cead27a3c9dc6fee9fc8643a5d74ab249ec10b9db  gnatcoll-db-26.0.0.tar.gz
 5c9a6ad7ea9c35c7ec99d55774975aaad82defbea8fb50b7f47fcdf3aa379fd3eed2475ea2064b8602aff9f3aa0a55b0ac61004b746a681861812911ef8058f4  close-virtual-table-statements.patch
+efcfc7718d056371420f46bafdb4e1b377e31d11d45d977832d859379e633940cfbf52f3a7abfc14ed5f5002f98feb77d0ba5ad10f567fcdeecdb6426d04d60c  bind-int64.patch
 "

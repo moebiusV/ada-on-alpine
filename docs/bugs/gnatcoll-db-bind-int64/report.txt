@@ -1,0 +1,32 @@
+Title
+-----
+[gnatcoll-db] SQLite: a Bigint parameter is truncated on 32-bit targets
+(sqlite3_bind_int64 is given a C long)
+
+Status: not yet reported upstream (AdaCore/gnatcoll-db).  Searched its issues
+on 2026-12-28: no report of this; master still has the conversion.
+Patch: bind-int64.patch.
+
+
+Summary
+-------
+GNATCOLL.SQL.Sqlite.Gnade.Bind_Int64 declares its value, and the argument of
+the imported sqlite3_bind_int64, as Interfaces.C.long, and the builder calls
+
+    Bind_Int64 (Stmt, P, Interfaces.C.long (P2.Val));
+
+sqlite3_bind_int64 takes a sqlite3_int64.  Where long is 32 bits the upper
+half of the bound value is whatever was there, so a statement with an
+As_Bigint parameter silently matches or stores the wrong number.
+
+
+Fix
+---
+Use Interfaces.Integer_64 in the declaration, the import and the call.
+
+
+Seen with
+---------
+gnatcoll-db 26.0.0 on Alpine x86 (i386).  soja's sqlite_check: an
+"UPDATE ... WHERE id = ?" with As_Bigint (ID) changed no row.  With the patch
+the check passes.

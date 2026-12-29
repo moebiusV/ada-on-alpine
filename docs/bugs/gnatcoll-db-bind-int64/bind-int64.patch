@@ -1,0 +1,46 @@
+sqlite: bind a bigint parameter as 64 bits
+
+sqlite3_bind_int64 takes a sqlite3_int64, but Bind_Int64 declared and passed a
+C long.  Where long is 32 bits (x86, armv7, armhf) the upper half of every
+Bigint parameter was garbage, so "WHERE id = ?" matched no row.
+
+diff -ru a/sqlite/gnatcoll-sql-sqlite-builder.adb b/sqlite/gnatcoll-sql-sqlite-builder.adb
+--- a/sqlite/gnatcoll-sql-sqlite-builder.adb	2026-12-28 16:57:43.326934773 -0700
++++ b/sqlite/gnatcoll-sql-sqlite-builder.adb	2026-12-28 16:57:43.350935042 -0700
+@@ -562,7 +562,7 @@
+                P2 : constant access SQL_Parameter_Bigint :=
+                  SQL_Parameter_Bigint (Params (P).Get.Element.all)'Access;
+             begin
+-               Bind_Int64 (Stmt, P, Interfaces.C.long (P2.Val));
++               Bind_Int64 (Stmt, P, Interfaces.Integer_64 (P2.Val));
+             end;
+ 
+          elsif Params (P).Get in SQL_Parameter_Float'Class then
+diff -ru a/sqlite/gnatcoll-sql-sqlite-gnade.adb b/sqlite/gnatcoll-sql-sqlite-gnade.adb
+--- a/sqlite/gnatcoll-sql-sqlite-gnade.adb	2026-12-28 16:57:43.326934773 -0700
++++ b/sqlite/gnatcoll-sql-sqlite-gnade.adb	2026-12-28 16:57:43.350935042 -0700
+@@ -548,10 +548,10 @@
+    ----------------
+ 
+    procedure Bind_Int64
+-     (Stmt : Statement; Index : Integer; Value : Interfaces.C.long)
++     (Stmt : Statement; Index : Integer; Value : Interfaces.Integer_64)
+    is
+       procedure Internal
+-        (Stmt : Statement; Index : Integer; Value : Interfaces.C.long);
++        (Stmt : Statement; Index : Integer; Value : Interfaces.Integer_64);
+       pragma Import (C, Internal, "sqlite3_bind_int64");
+    begin
+       if Debug then
+diff -ru a/sqlite/gnatcoll-sql-sqlite-gnade.ads b/sqlite/gnatcoll-sql-sqlite-gnade.ads
+--- a/sqlite/gnatcoll-sql-sqlite-gnade.ads	2026-12-28 16:57:43.326934773 -0700
++++ b/sqlite/gnatcoll-sql-sqlite-gnade.ads	2026-12-28 16:57:43.342934954 -0700
+@@ -388,7 +388,7 @@
+      (Stmt : Statement; Index : Integer; Value : Interfaces.C.int);
+ 
+    procedure Bind_Int64
+-     (Stmt : Statement; Index : Integer; Value : Interfaces.C.long);
++     (Stmt : Statement; Index : Integer; Value : Interfaces.Integer_64);
+ 
+    procedure Bind_Null (Stmt : Statement; Index : Integer);
+ 
