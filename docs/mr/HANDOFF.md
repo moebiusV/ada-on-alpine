@@ -1,10 +1,10 @@
 # Alpine Merge Requests
 
-| # | Repository | Branch | Description | Status (2026-12-28) |
+| # | Repository | Branch | Description | Status (2026-12-29) |
 |---|---|---|---|---|
 | 1 | `alpine/aports` (`!114442`) | `gcc-lra-pr120424` | `docs/mr/main-gcc/MR-1-lra.md` | **Merged** (and included in GCC 16.2.0) |
 | 2 | `alpine/aports` (`!114443`) | `gcc-ada-runtime-g16` | `docs/mr/main-gcc/MR-2-ada-runtime.md` | **Merged** 2026-12-26; edge publishes `16.2.0-r2` on all nine arches. The `testing/gcc` carrier is removed. |
-| 3 | `alpine/abuild` (`!594`) | `arch-default-conf-v2` | `docs/mr/abuild/MR.md` (initial Dec 19 draft) | **Open, CI green** at old `e706f6e6`; expanded single-commit C/C++/Go/Rust/D patch staged locally pending all-pairs verification |
+| 3 | `alpine/abuild` (`!594`) | `arch-default-conf-v2` | `docs/mr/abuild/MR.md` (initial Dec 19 draft) | **Open, CI green** at old `e706f6e6`; split locally into 5 per-language commits (C/C++, Go, D, Hare, Rust; `81d3d09`) pending harness and all-pairs verification |
 | 4 | `alpine/aports` (`!114444`) | `gprbuild-maintainer` | `docs/mr/gprbuild/MR1.md` | **Merged** |
 | 5 | `alpine/aports` (`!114655`) | `gprbuild-26` | `docs/mr/gprbuild/MR2.md` | **Merged** 2026-12-28; edge publishes `26.0.0-r0` on 6/9 arches (`ppc64le`, `riscv64`, `loongarch64` pending) |
 
