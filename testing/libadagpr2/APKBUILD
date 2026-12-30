@@ -20,16 +20,18 @@ source="gpr-$pkgver.tar.gz::https://github.com/AdaCore/gpr/archive/refs/tags/v$p
 	"
 builddir="$srcdir/gpr-$pkgver"
 
+# MFILE: busybox realpath has no --relative-to, and without it the knowledge
+# base is built on top of its own source, which fails when a build is resumed
 build() {
 	# Static library only (ENABLE_SHARED=no). build-libs compiles the embedded
 	# knowledge base from gprconfig_kb, then libgpr2 (the pre-generated parser
 	# in langkit/gen plus src/lib|build|private).
-	make setup prefix=/usr ENABLE_SHARED=no GPR2_BUILD=release PROCESSORS="${JOBS:-1}"
-	make build-libs GPR2KBDIR="$srcdir"/gprconfig_kb-$pkgver/db PROCESSORS="${JOBS:-1}"
+	make MFILE=./Makefile setup prefix=/usr ENABLE_SHARED=no GPR2_BUILD=release PROCESSORS="${JOBS:-1}"
+	make MFILE=./Makefile build-libs GPR2KBDIR="$srcdir"/gprconfig_kb-$pkgver/db PROCESSORS="${JOBS:-1}"
 }
 
 package() {
-	make install-libs prefix="$pkgdir/usr"
+	make MFILE=./Makefile install-libs prefix="$pkgdir/usr"
 }
 
 sha512sums="
