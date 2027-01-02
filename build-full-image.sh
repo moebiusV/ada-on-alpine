@@ -14,7 +14,6 @@
 # From this repo's aports (copied out of .work/packages/, see build.sh):
 #   fpc                     Free Pascal (binary bootstrap)
 #   odin                    Odin (C++ bootstrap against LLVM 18)
-#   newlisp                 newLISP (UTF-8, readline, IPv6)
 #   vlang                   V (C bootstrap, -gc none self-compile)
 #
 # Run build.sh first (or `abuild -r` each language aport so its .apk is in
@@ -29,7 +28,7 @@ tmp=$(mktemp -d "$ROOT/.work/tmp/build-full-image.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 
 mkdir -p "$tmp/pkgs"
-for p in fpc odin newlisp vlang; do
+for p in fpc odin vlang; do
 	cp "$ROOT/.work/packages/$p-"*.apk "$tmp/pkgs/" 2>/dev/null || true
 done
 

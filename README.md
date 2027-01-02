@@ -34,8 +34,6 @@ builds and is tested as a whole.
 | Target | Kind | Alpine today | Ours | Content |
 | --- | --- | --- | --- | --- |
 | `gprbuild` | merged (!114655) | testing 26.0.0 | 26.0.0 | `!114444` (maintainership) and `!114655` (26.0.0 upgrade) merged; kept in overlay until edge publishes 26.0.0 on all 9 arches (`ppc64le`, `riscv64`, `loongarch64` pending) |
-| `abuild` | MR (!594) | main 3.19.0_rc2-r0 | 3.19.0_rc2-r1 | Active `!594` split locally into 5 per-language commits (`81d3d09`) setting per-arch flags from `CARCH`/`CBUILD_ARCH` and cross targets for C/C++, Go, D, Hare, and Rust (pending harness and all-pairs verification before push); overlay carrier stays until `!594` lands in edge. The ARM stack-clash patch is dropped (fixed by `!114442` and GCC 16.2.0). Built last; the Ada toolchain no longer depends on it |
-| `afl++` | MR | community 4.40c | 5.03c | Version bump; GCC-only build that drops upstream's broken `clang22-rtlib` dependency |
 | `odin` | retired | testing 0.2026.07 | — | Dropped from the overlay: Alpine already ships it, and our rewrite lacked its vendor-library build. At most a version-bump MR against Alpine's own aport (ours was 2026.09) |
 | `vlang` | retired | testing 0.4.11 | — | Dropped from the overlay: Alpine already ships it, and our rewrite lacked `thirdparty/` and the built tools. At most a version-bump MR against Alpine's own aport (ours was 0.5.2) |
 | `fpc` | retired | testing 3.2.2 (added 2020, re-added 2021) | — | Dropped from the overlay. Alpine's aport builds 3.2.2 from source with `fpc-stage0` on x86_64, x86, armv7, armhf and aarch64, runs the test suite and ships `fpc-doc`; ours only repackaged upstream's x86_64 binary build, minus every glibc tool |
@@ -132,7 +130,9 @@ My own tools and libraries. `mustache-ada` is used by `hbnf` and `buildabook`.
 | [`imsg-ada`](https://github.com/moebiusV/imsg-ada) | Built: OpenBSD imsg message-passing protocol in Ada, the protocol used for privilege-separation (privsep) security (static + shared) |
 | [`hbnf`](https://github.com/moebiusV/hbnf) | Built: ABNF-style parser generator / compiler compiler (C/Ada/Rust/Zig backends) — first use case obconf (OpenBSD-style server configuration) |
 | [`buildabook`](https://github.com/moebiusV/buildabook) | Built: build tool for long manuscripts (outline + chapter sources → a Typst book) |
-| [`rushlight`](https://github.com/moebiusV/rushlight) | Built: encrypted TCP tunnel that needs no TLS library (C, not Ada), with `librushlight` and an OpenRC service |
+
+The aports that have nothing to do with Ada (`abuild`, `afl++`, `newlisp`,
+`rushlight`) are in [moebiusV/aports](https://github.com/moebiusV/aports).
 
 ## Dependency graph
 
@@ -180,7 +180,6 @@ libadagpr2 + libadalang + libadalang-tools + lal-refactor + gnatdoc + gnatformat
 
 gnatcoll + gnatcoll-gmp/iconv + xmlada ──► gpr2-tools   (WIP, disabled; not in the default build)
 
-afl++   (standalone — no Ada; gmp-dev/linux-headers)
 ```
 
 Python tooling sits off to the side of the langkit spine:
@@ -241,11 +240,9 @@ disabled (`arch=""`). Its tools install under a `2` suffix (`gprbuild2`,
   libadalang, ada-markdown, vss, vss-extra, gnatformat, lal-refactor.
 - Apache-2.0: adasat.
 - MIT: bracke-cryptolib, bracke-zlib.
-- ISC: libsodium-ada, mustache-ada, hbnf, imsg-ada, buildabook,
-  rushlight.
+- ISC: libsodium-ada, mustache-ada, hbnf, imsg-ada, buildabook.
 - GPL-3.0: xdiff.
 - GPL-3.0-only: py3-e3-core, py3-e3-testsuite.
-- AGPL-3.0-or-later AND Apache-2.0: afl++.
 
 None imposes a license on software built with or linked against it.
 

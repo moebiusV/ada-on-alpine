@@ -36,7 +36,7 @@ jobs:
           qemu: ${{ inputs.qemu }}
           stage: s1
           prev: ""
-          pkgs: "gprbuild bracke-cryptolib bracke-zlib libsodium-ada mustache-ada hbnf rushlight imsg-ada xmlada aunit buildabook gnatcoll gnatcoll-db gnatcoll-gmp gnatcoll-iconv spawn vss aws adasat"
+          pkgs: "gprbuild bracke-cryptolib bracke-zlib libsodium-ada mustache-ada hbnf imsg-ada xmlada aunit buildabook gnatcoll gnatcoll-db gnatcoll-gmp gnatcoll-iconv spawn vss aws adasat"
 
   s2:
     needs: s1
@@ -96,7 +96,7 @@ jobs:
           qemu: ${{ inputs.qemu }}
           stage: s5
           prev: "s4"
-          pkgs: "fswatch ada-libfswatch ada_language_server afl++"
+          pkgs: "fswatch ada-libfswatch ada_language_server"
 
   s6:
     needs: s5
@@ -111,7 +111,7 @@ jobs:
           qemu: ${{ inputs.qemu }}
           stage: s6
           prev: "s5"
-          pkgs: "newlisp soja abuild"
+          pkgs: "soja"
 
   smoke:
     needs: s6
